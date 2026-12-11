@@ -1,0 +1,9 @@
+{
+  "name": "mon-budget",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Budget mensuel simple, installable sur téléphone (PWA), 100 % hors ligne.",
+  "scripts": {
+    "start": "npx --yes serve -l 8080 ."
+  }
+}

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>M’Y Budget</title>
+  <meta name="description" content="Gérez votre budget mensuel simplement : revenus, dépenses fixes et variables, épargne.">
+  <meta name="theme-color" content="#11162a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="M’Y Budget">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Applique le thème avant le premier affichage (évite un flash blanc en mode sombre).
+    try {
+      const t = JSON.parse(localStorage.getItem('budget-mensuel-v1') || '{}').settings?.theme;
+      if (t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark';
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <div id="splash" aria-hidden="true"><img src="img/splash.jpg" alt=""></div>
+  <div class="app">
+    <header id="header"></header>
+    <main id="view" class="view"></main>
+  </div>
+  <nav id="tabbar" class="tabbar" aria-label="Rubriques"></nav>
+  <div id="sheet-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>Cette application a besoin de JavaScript.</noscript>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
