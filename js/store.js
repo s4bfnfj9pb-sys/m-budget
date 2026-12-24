@@ -455,6 +455,43 @@ export function importData(json) {
   save();
 }
 
+/**
+ * Efface tout ce qui précède le mois `ym` (exclu) : dépenses, versements, statuts « payée »,
+ * factures et exceptions des mois d'avant. Les éléments récurrents encore en cours sont gardés
+ * à partir de `ym` ; les objectifs, catégories et réglages ne bougent pas.
+ */
+export function purgeBefore(ym) {
+  update((st) => {
+    st.series = st.series.filter((x) => !(x.end && x.end < ym));
+    for (const x of st.series) {
+      if (x.start < ym) x.start = ym;
+      for (const m of Object.keys(x.overrides || {})) if (m < ym) delete x.overrides[m];
+    }
+    st.expenses = st.expenses.filter((e) => e.date.slice(0, 7) >= ym);
+    for (const map of [st.paid, st.invoices]) {
+      for (const k of Object.keys(map)) if (k.split('|')[1] < ym) delete map[k];
+    }
+    for (const c of st.categories.variable) {
+      if (c.budgets) for (const m of Object.keys(c.budgets)) if (m < ym) delete c.budgets[m];
+      if (c.budgetHistory?.length) {
+        const before = c.budgetHistory.filter((h) => h.from < ym);
+        const after = c.budgetHistory.filter((h) => h.from >= ym);
+        if (before.length && !after.some((h) => h.from === ym)) after.unshift({ from: ym, amount: before[before.length - 1].amount });
+        c.budgetHistory = after.sort((x, y) => x.from.localeCompare(y.from));
+      }
+    }
+  });
+}
+
+/** Ce que purgeBefore(ym) supprimerait (pour le message de confirmation). */
+export function purgePreview(ym) {
+  return {
+    expenses: state.expenses.filter((e) => e.date.slice(0, 7) < ym).length,
+    series: state.series.filter((x) => x.start < ym).length,
+    invoices: Object.entries(state.invoices).filter(([k]) => k.split('|')[1] < ym).reduce((t, [, l]) => t + l.length, 0),
+  };
+}
+
 export function resetAll() {
   const theme = state.settings.theme;
   state = defaultState();

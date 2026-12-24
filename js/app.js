@@ -211,6 +211,8 @@ function openSettings() {
           ? '☁️ Vos données sont enregistrées dans un espace privé de votre compte Claude : vous les retrouvez sur tous vos appareils. Un export de temps en temps reste une bonne précaution.'
           : '📱 Vos données restent uniquement sur cet appareil. Exportez-les régulièrement pour ne rien perdre.'}</p>
 
+        <h3 class="section-title">🧹 Faire le ménage</h3>
+        <button class="btn btn-soft btn-block" id="btn-purge">🗓️ Effacer les mois avant…</button>
         <button class="btn btn-ghost-danger btn-block" id="btn-reset">🗑️ Tout effacer</button>
         <p class="muted small center">M’Y Budget · gérez, suivez, économisez</p>`;
 
@@ -223,6 +225,7 @@ function openSettings() {
         const cats = e.target.closest('[data-cats]');
         if (cats) { close(); openCategoryManager(cats.dataset.cats); }
         if (e.target.closest('#btn-export')) exportFile();
+        if (e.target.closest('#btn-purge')) { close(); openPurge(); }
         if (e.target.closest('#btn-reset')) {
           close();
           if (await confirmBox('Tout effacer ?', 'Toutes vos données seront supprimées de cet appareil. Pensez à exporter avant.', 'Tout effacer', true)) {
@@ -251,6 +254,49 @@ function openSettings() {
           toast(`❌ ${err.message || 'Fichier invalide'}`);
         }
       });
+    },
+  });
+}
+
+// ---------- Effacer les anciens mois ----------
+function openPurge() {
+  const now = currentYM();
+  const sept = `${now.slice(0, 4)}-09`;
+  let ym = sept <= now ? sept : now;
+  openSheet({
+    title: '🗓️ Effacer les anciens mois',
+    render(body, close) {
+      const draw = () => {
+        const n = store.purgePreview(ym);
+        const nothing = !n.expenses && !n.series && !n.invoices;
+        body.innerHTML = `
+          <p class="muted center">Tout ce qui est <b>avant ${monthLabel(ym).toLowerCase()}</b> sera effacé. ${monthLabel(ym)} et les mois suivants ne changent pas.</p>
+          <div class="month-nav purge-nav">
+            <button class="nav-arrow" data-m="-1" aria-label="Mois précédent">‹</button>
+            <div class="month-label"><small class="muted">Garder à partir de</small><strong>${monthLabel(ym)}</strong></div>
+            <button class="nav-arrow" data-m="1" aria-label="Mois suivant" ${ym >= now ? 'disabled' : ''}>›</button>
+          </div>
+          <ul class="purge-list">
+            <li>🛒 ${n.expenses} dépense${n.expenses > 1 ? 's' : ''} variable${n.expenses > 1 ? 's' : ''} effacée${n.expenses > 1 ? 's' : ''}</li>
+            <li>📌 Revenus, dépenses fixes et épargne des mois d'avant effacés (${n.series} élément${n.series > 1 ? 's' : ''} concerné${n.series > 1 ? 's' : ''}). Ceux qui se répètent continuent à partir de ${monthLabel(ym).split(' ')[0].toLowerCase()}.</li>
+            ${n.invoices ? `<li>📎 ${n.invoices} facture${n.invoices > 1 ? 's' : ''} effacée${n.invoices > 1 ? 's' : ''}</li>` : ''}
+            <li>🐷 Le cumul de l'épargne ne comptera plus que les versements à partir de ${monthLabel(ym).split(' ')[0].toLowerCase()}.</li>
+          </ul>
+          <p class="muted small center">💡 Faites un ⬇️ Exporter avant : vous pourrez tout récupérer avec ⬆️ Importer.</p>
+          <button class="btn btn-danger btn-block btn-lg" data-go ${nothing ? 'disabled' : ''}>${nothing ? 'Rien à effacer avant ce mois' : `🗑️ Effacer avant ${monthLabel(ym).toLowerCase()}`}</button>`;
+      };
+      body.addEventListener('click', async (e) => {
+        const m = e.target.closest('[data-m]');
+        if (m) { ym = addMonths(ym, Number(m.dataset.m)); if (ym > now) ym = now; draw(); return; }
+        if (e.target.closest('[data-go]')) {
+          close();
+          if (!await confirmBox('Effacer définitivement ?', `Toutes les données avant ${monthLabel(ym).toLowerCase()} seront supprimées de cet appareil.`, 'Effacer', true)) return;
+          store.purgeBefore(ym);
+          go({ ym: ui.ym < ym ? ym : ui.ym });
+          toast(`🧹 Données avant ${monthLabel(ym).toLowerCase()} effacées`);
+        }
+      });
+      draw();
     },
   });
 }
