@@ -8,6 +8,9 @@
 // - `paid` : statut « Payée » par série ET par mois (clé `${id}|${ym}`).
 // - `expenses` : dépenses variables, une ligne par dépense.
 // - `goals` : comptes / objectifs d'épargne.
+// - `invoices` : factures jointes à une dépense fixe, par série ET par mois
+//   (clé `${id}|${ym}` → [{ id, name, type, size, added }]). Le contenu des
+//   fichiers est rangé à part, dans IndexedDB (voir files.js).
 
 import { addMonths, clampDay, currentYM, uid, sum } from './utils.js';
 
@@ -49,6 +52,7 @@ function defaultState() {
     goals: [],
     series: [],
     paid: {},
+    invoices: {},
     expenses: [],
   };
 }
@@ -82,6 +86,7 @@ function normalize(data) {
     goals: Array.isArray(data.goals) ? data.goals : [],
     series: Array.isArray(data.series) ? data.series.map((s) => ({ overrides: {}, ...s })) : [],
     paid: data.paid && typeof data.paid === 'object' ? data.paid : {},
+    invoices: data.invoices && typeof data.invoices === 'object' && !Array.isArray(data.invoices) ? data.invoices : {},
     expenses: Array.isArray(data.expenses) ? data.expenses : [],
   };
 }
@@ -272,6 +277,11 @@ export function editSeries(id, ym, changes, scope, recurring) {
       const [sid, m] = key.split('|');
       if (sid === s.id && m >= ym) { st.paid[`${next.id}|${m}`] = st.paid[key]; delete st.paid[key]; }
     }
+    // Les factures aussi.
+    for (const key of Object.keys(st.invoices)) {
+      const [sid, m] = key.split('|');
+      if (sid === s.id && m >= ym) { st.invoices[`${next.id}|${m}`] = st.invoices[key]; delete st.invoices[key]; }
+    }
     s.end = addMonths(ym, -1);
     if (recurring !== undefined) applyRecurring(next, ym, recurring);
     st.series.push(next);
@@ -294,12 +304,15 @@ export function deleteSeries(id, ym, scope) {
     if (scope === 'one' && s.recurring) {
       s.overrides[ym] = { deleted: true };
       delete st.paid[`${id}|${ym}`];
+      delete st.invoices[`${id}|${ym}`];
       return;
     }
     const dropPaid = (from) => {
-      for (const key of Object.keys(st.paid)) {
-        const [sid, m] = key.split('|');
-        if (sid === id && m >= from) delete st.paid[key];
+      for (const map of [st.paid, st.invoices]) {
+        for (const key of Object.keys(map)) {
+          const [sid, m] = key.split('|');
+          if (sid === id && m >= from) delete map[key];
+        }
       }
     };
     if (s.start >= ym) {
@@ -312,6 +325,27 @@ export function deleteSeries(id, ym, scope) {
     }
   });
 }
+
+// ---------- Factures jointes ----------
+export const invoicesOf = (id, ym) => state.invoices[`${id}|${ym}`] || [];
+
+export function addInvoice(id, ym, meta) {
+  update((st) => {
+    const k = `${id}|${ym}`;
+    st.invoices[k] = [...(st.invoices[k] || []), meta];
+  });
+}
+
+export function removeInvoice(id, ym, fileId) {
+  update((st) => {
+    const k = `${id}|${ym}`;
+    const list = (st.invoices[k] || []).filter((f) => f.id !== fileId);
+    if (list.length) st.invoices[k] = list; else delete st.invoices[k];
+  });
+}
+
+/** Identifiants de tous les fichiers encore utilisés. */
+export const usedFileIds = () => Object.values(state.invoices).flat().map((f) => f.id);
 
 export function togglePaid(id, ym) {
   update((st) => {
@@ -389,21 +423,33 @@ export function removeSample() {
     for (const c of st.categories.variable) {
       if (c.sampleBudget) { delete c.budgetHistory; delete c.budgets; delete c.sampleBudget; }
     }
-    for (const k of Object.keys(st.paid)) if (ids.has(k.split('|')[0])) delete st.paid[k];
+    for (const map of [st.paid, st.invoices]) {
+      for (const k of Object.keys(map)) if (ids.has(k.split('|')[0])) delete map[k];
+    }
     st.settings.sampleData = false;
   });
 }
 
-export function exportData() {
-  return JSON.stringify({ app: 'budget-mensuel', exportedAt: new Date().toISOString(), ...state }, null, 2);
+/** Sauvegarde complète. `files` : contenu des factures ({ id: dataURL }), facultatif. */
+export function exportData(files) {
+  const out = { app: 'budget-mensuel', exportedAt: new Date().toISOString(), ...state };
+  if (files && Object.keys(files).length) out.files = files;
+  return JSON.stringify(out, null, 2);
+}
+
+/** Lit un fichier de sauvegarde (texte JSON) et vérifie qu'il vient bien de l'app. */
+export function parseBackup(json) {
+  let data;
+  try { data = JSON.parse(json); } catch (e) { throw new Error("Ce fichier n'est pas une sauvegarde de l'app."); }
+  if (!data || !Array.isArray(data.series) || !Array.isArray(data.expenses)) {
+    throw new Error("Ce fichier ne ressemble pas à une sauvegarde de l'app.");
+  }
+  return data;
 }
 
 export function importData(json) {
-  const data = JSON.parse(json);
-  if (!Array.isArray(data.series) || !Array.isArray(data.expenses)) {
-    throw new Error("Ce fichier ne ressemble pas à une sauvegarde de l'app.");
-  }
-  delete data.app; delete data.exportedAt;
+  const data = typeof json === 'string' ? parseBackup(json) : json;
+  delete data.app; delete data.exportedAt; delete data.files;
   state = normalize(data);
   state.settings.initialized = true;
   save();

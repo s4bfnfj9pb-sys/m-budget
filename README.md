@@ -16,6 +16,8 @@ Elle s'installe sur l'écran d'accueil du téléphone comme une vraie app, **fon
 - **Revenus / fixes / épargne** : récurrents chaque mois (par défaut) ou ponctuels.
 - **Dépenses fixes** : case « Payée » propre à chaque mois, liste triée par jour, totaux prévu / payé / reste,
   dépense payée barrée en vert, dépense en retard signalée en rouge ⚠️.
+  Bouton 📎 sur chaque dépense pour joindre les factures du mois (photo, image ou PDF), rangées sur
+  l'appareil (IndexedDB) et incluses dans l'export.
 - **Dépenses variables** : bouton ＋ flottant, montant saisi en premier, catégorie en un tap, liste groupée par jour,
   graphique en anneau par catégorie. Catégories modifiables (🏷️ Catégories).
 - **Épargne** : versements par compte/objectif, total du mois, cumul, progression vers un montant visé.

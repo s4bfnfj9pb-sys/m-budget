@@ -278,7 +278,7 @@ input { font: inherit; color: inherit; }
 .sheet-backdrop.open { background: rgba(15, 23, 42, .45); }
 .sheet-backdrop.closing { background: rgba(15, 23, 42, 0); }
 .sheet {
-  width: 100%; max-width: 480px; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
+  width: 100%; max-width: 480px; max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 12px)); overflow-y: auto; overscroll-behavior: contain;
   background: var(--card); border-radius: 26px 26px 0 0; padding: 6px 18px calc(20px + var(--safe-b));
   transform: translateY(100%); transition: transform .28s cubic-bezier(.2, .8, .2, 1);
   box-shadow: 0 -10px 40px rgba(0, 0, 0, .2);
@@ -447,3 +447,42 @@ strong.neg { color: var(--danger) !important; }
 #splash img { width: 100%; height: 100%; object-fit: cover; animation: splash-in .6s ease both; }
 #splash.hide { opacity: 0; pointer-events: none; }
 @keyframes splash-in { from { opacity: 0; transform: scale(1.03); } }
+
+/* ---------- Factures jointes (dépenses fixes) ---------- */
+.row:has(.clip) .row-main { padding-right: 2px; }
+.clip {
+  flex: none; align-self: stretch; width: 46px; display: grid; place-items: center; position: relative;
+  font-size: 19px; opacity: .38; filter: grayscale(1); transition: opacity .2s;
+}
+.clip:active { transform: scale(.9); }
+.clip.has { opacity: 1; filter: none; }
+.clip small {
+  position: absolute; top: calc(50% - 21px); right: 5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px;
+  background: var(--c-fixed); color: #fff; font-size: 10.5px; font-weight: 800; line-height: 17px; text-align: center;
+}
+.inv-list { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.inv { display: flex; align-items: center; gap: 4px; background: var(--card-2); border-radius: 16px; overflow: hidden; }
+.inv-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px; text-align: left; }
+.inv-thumb {
+  width: 52px; height: 52px; flex: none; border-radius: 12px; overflow: hidden; display: grid; place-items: center;
+  font-size: 26px; background: var(--card);
+}
+.inv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.inv-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.inv-text b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inv-text small { color: var(--muted); font-size: 12px; }
+.inv-del { width: 48px; align-self: stretch; font-size: 18px; flex: none; }
+.inv-add { position: relative; margin-top: 4px; }
+.small-empty { padding: 12px 16px 18px; }
+.inv-view { border-radius: 16px; overflow: hidden; background: var(--card-2); margin-bottom: 12px; }
+.inv-view img { display: block; width: 100%; height: auto; max-height: 62vh; object-fit: contain; }
+.inv-view iframe { display: block; width: 100%; height: 62vh; border: 0; background: #fff; }
+.inv-view + .btn, .inv-view ~ .btn { margin-top: 8px; text-decoration: none; text-align: center; }
+
+/* ---------- Barre d'état iPhone (app installée) ----------
+   Le contenu passe sous la barre d'état (plein écran) : on garde une bande
+   sombre derrière l'heure et la batterie pour qu'elles restent lisibles. */
+.statusbar-bg {
+  position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); z-index: 45;
+  background: #11162a; pointer-events: none;
+}

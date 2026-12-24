@@ -1,6 +1,6 @@
 // Service worker : met l'app en cache pour qu'elle fonctionne hors ligne.
 // Pensez à changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'mon-budget-v7';
+const VERSION = 'mon-budget-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -14,11 +14,13 @@ const ASSETS = [
   './js/ui.js',
   './js/charts.js',
   './js/cloud.js',
+  './js/files.js',
   './js/views/series.js',
   './js/views/variable.js',
   './js/views/evolution.js',
   './js/views/goals.js',
   './js/views/categories.js',
+  './js/views/invoices.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -40,16 +42,25 @@ self.addEventListener('activate', (e) => {
 });
 
 // Réseau d'abord (pour récupérer les mises à jour), cache en secours hors ligne.
+// Si le réseau est très lent (plus de 4 s), on affiche la version en cache sans attendre.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put(e.request, copy));
-        return res;
-      })
-      .catch(() => caches.match(e.request, { ignoreSearch: true })
-        .then((r) => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined))),
-  );
+  const fromCache = () => caches.match(e.request, { ignoreSearch: true })
+    .then((r) => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined));
+  // `no-cache` : on revérifie toujours auprès du serveur, pour ne jamais mélanger deux versions de l'app.
+  const network = fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
+    if (res.ok && res.type === 'basic') {
+      const copy = res.clone();
+      return caches.open(VERSION).then((c) => c.put(e.request, copy)).catch(() => {}).then(() => res);
+    }
+    return res;
+  });
+  e.waitUntil(network.catch(() => {}));
+  e.respondWith(new Promise((resolve) => {
+    let done = false;
+    const finish = (r) => { if (!done && r) { done = true; resolve(r); } };
+    const timer = setTimeout(() => fromCache().then(finish), 4000);
+    network.then((res) => { clearTimeout(timer); finish(res); })
+      .catch(() => { clearTimeout(timer); fromCache().then((r) => (r ? finish(r) : finish(Response.error()))); });
+  }));
 });

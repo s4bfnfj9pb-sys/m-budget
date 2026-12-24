@@ -8,6 +8,7 @@ import { renderVariable } from './views/variable.js';
 import { renderEvolution } from './views/evolution.js';
 import { openCategoryManager } from './views/categories.js';
 import * as cloud from './cloud.js';
+import * as files from './files.js';
 
 export const TABS = [
   { id: 'income', label: 'Revenus', emoji: '💰', color: '#10b981' },
@@ -230,7 +231,12 @@ function openSettings() {
         close();
         if (!await confirmBox('Importer ce fichier ?', 'Vos données actuelles seront remplacées par celles du fichier.', 'Importer')) return;
         try {
-          store.importData(await file.text());
+          const data = store.parseBackup(await file.text());
+          // Les factures d'abord, puis les données (qui y font référence).
+          for (const [id, url] of Object.entries(data.files || {})) {
+            await files.putFile(id, await files.dataURLToBlob(url));
+          }
+          store.importData(data);
           toast('✅ Données importées');
         } catch (err) {
           toast(`❌ ${err.message || 'Fichier invalide'}`);
@@ -241,8 +247,19 @@ function openSettings() {
 }
 
 async function exportFile() {
+  // Les factures sont incluses dans la sauvegarde (encodées dans le fichier).
+  const content = {};
   try {
-    await cloud.saveFile(`mon-budget-${todayISO()}.json`, store.exportData());
+    for (const id of store.usedFileIds()) {
+      const blob = await files.getFile(id);
+      if (blob) content[id] = await files.blobToDataURL(blob);
+    }
+  } catch (e) {
+    console.warn('Factures non exportées', e);
+    toast('⚠️ Les factures n\'ont pas pu être ajoutées à la sauvegarde');
+  }
+  try {
+    await cloud.saveFile(`mon-budget-${todayISO()}.json`, store.exportData(content));
     toast('💾 Sauvegarde enregistrée');
   } catch (e) {
     toast('Export annulé');
@@ -259,6 +276,16 @@ function hideSplash() {
   if (!el) return;
   setTimeout(() => { el.classList.add('hide'); setTimeout(() => el.remove(), 500); },
     Math.max(0, 1200 - (performance.now() - splashStart)));
+}
+
+// Ménage : supprime les fichiers de factures qui ne sont plus utilisés (après une suppression, un import…).
+let cleanTimer;
+function cleanFiles() {
+  clearTimeout(cleanTimer);
+  cleanTimer = setTimeout(() => {
+    if (!window.indexedDB) return;
+    files.removeUnused(store.usedFileIds()).catch((e) => console.warn('Ménage des factures', e));
+  }, 3000);
 }
 
 async function start() {
@@ -279,6 +306,8 @@ async function start() {
     }
   }
   store.subscribe(render);
+  store.subscribe(cleanFiles);
+  cleanFiles();
   if (!store.getState().settings.initialized) {
     // Premier lancement : on affiche des exemples (désactivables dans ⚙️).
     store.getState().settings.initialized = true;

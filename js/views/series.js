@@ -6,6 +6,7 @@ import {
 } from '../ui.js';
 import { openGoalEditor } from './goals.js';
 import { openCategoryManager } from './categories.js';
+import { openInvoices } from './invoices.js';
 
 const CONFIG = {
   income: {
@@ -83,6 +84,8 @@ export function renderSeriesView(kind, main, ctx) {
     if (t.closest('[data-act="cats"]')) return openCategoryManager('fixed');
     const goal = t.closest('[data-goal]');
     if (goal) return openGoalEditor(goal.dataset.goal === 'new' ? null : store.getGoal(goal.dataset.goal));
+    const inv = t.closest('[data-inv]');
+    if (inv) return openInvoices(items.find((x) => x.seriesId === inv.dataset.inv), ctx);
     const paid = t.closest('[data-paid]');
     if (paid) {
       store.togglePaid(paid.dataset.paid, ctx.ym);
@@ -124,6 +127,7 @@ function row(kind, it, ctx, i) {
   let cls = '';
   let lead = '';
   let tag = '';
+  let tail = '';
 
   if (kind === 'fixed') {
     const cat = store.getCategory('fixed', it.categoryId);
@@ -133,6 +137,8 @@ function row(kind, it, ctx, i) {
     tag = `<span class="cat-tag" style="--cc:${cat.color}">${cat.emoji} ${esc(cat.name)}</span>`;
     if (late) tag += '<span class="late-tag">⚠️ En retard</span>';
     if (it.paid) tag += '<span class="paid-tag">Payée</span>';
+    const n = store.invoicesOf(it.seriesId, it.ym).length;
+    tail = `<button class="clip ${n ? 'has' : ''}" data-inv="${it.seriesId}" aria-label="${n ? `${n} facture${n > 1 ? 's' : ''}` : 'Joindre une facture'}">📎${n ? `<small>${n}</small>` : ''}</button>`;
   }
   if (kind === 'savings') {
     const g = store.getGoal(it.goalId);
@@ -148,6 +154,7 @@ function row(kind, it, ctx, i) {
       <span class="row-text"><b>${esc(it.name)}</b><small>${sub} ${rec} ${tag}</small></span>
       <span class="row-amount">${euro(it.amount)}</span>
     </button>
+    ${tail}
   </li>`;
 }
 
