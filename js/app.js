@@ -177,6 +177,11 @@ $('#header').addEventListener('touchend', (e) => {
   if (Math.abs(dx) > 60) go({ ym: addMonths(ui.ym, dx < 0 ? 1 : -1) });
 });
 
+// Pas de zoom au pincement : iOS ignore parfois le réglage de la page, on bloque aussi le geste.
+for (const type of ['gesturestart', 'gesturechange']) {
+  document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+}
+
 // ---------- Réglages ----------
 function openSettings() {
   openSheet({

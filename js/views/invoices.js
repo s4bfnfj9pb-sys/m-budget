@@ -121,8 +121,20 @@ async function viewInvoice(f, ctx) {
             : isPdf(f) ? `<iframe src="${url}" title="${esc(f.name)}"></iframe>`
             : '<div class="empty"><div class="empty-emoji">📎</div><p>Aperçu indisponible pour ce type de fichier.</p></div>'}
         </div>
+        ${isImage(f) ? '<p class="muted small center">👆 Touche la photo pour l\'agrandir, puis fais-la glisser.</p>' : ''}
         ${canShare ? '<button class="btn btn-primary btn-block" data-share>📤 Partager ou enregistrer</button>' : ''}
         <a class="btn btn-soft btn-block" href="${url}" download="${esc(f.name)}" target="_blank" rel="noopener">⬇️ Ouvrir / télécharger</a>`;
+      // Le zoom au pincement est désactivé dans l'app : on touche la photo pour l'agrandir.
+      body.querySelector('.inv-view img')?.addEventListener('click', (e) => {
+        const box = e.currentTarget.parentElement;
+        const r = e.currentTarget.getBoundingClientRect();
+        const fx = (e.clientX - r.left) / r.width;
+        const fy = (e.clientY - r.top) / r.height;
+        if (box.classList.toggle('zoomed')) {
+          box.scrollLeft = fx * box.scrollWidth - box.clientWidth / 2;
+          box.scrollTop = fy * box.scrollHeight - box.clientHeight / 2;
+        }
+      });
       body.querySelector('[data-share]')?.addEventListener('click', () => {
         navigator.share({ files: [file], title: f.name }).catch(() => {});
       });
