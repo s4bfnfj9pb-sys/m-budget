@@ -443,7 +443,7 @@ strong.neg { color: var(--danger) !important; }
 .env-none .env-left { color: var(--muted); }
 
 /* ---------- Écran de démarrage ---------- */
-#splash { position: fixed; inset: 0; z-index: 100; background: #11162a; display: grid; place-items: center; transition: opacity .45s ease; }
+#splash { position: fixed; inset: 0; z-index: 100; background: #111628; display: grid; place-items: center; transition: opacity .45s ease; }
 #splash img { width: 100%; height: 100%; object-fit: cover; animation: splash-in .6s ease both; }
 #splash.hide { opacity: 0; pointer-events: none; }
 @keyframes splash-in { from { opacity: 0; transform: scale(1.03); } }
@@ -478,11 +478,3 @@ strong.neg { color: var(--danger) !important; }
 .inv-view img { display: block; width: 100%; height: auto; max-height: 62vh; object-fit: contain; }
 .inv-view iframe { display: block; width: 100%; height: 62vh; border: 0; background: #fff; }
 .inv-view + .btn, .inv-view ~ .btn { margin-top: 8px; text-decoration: none; text-align: center; }
-
-/* ---------- Barre d'état iPhone (app installée) ----------
-   Le contenu passe sous la barre d'état (plein écran) : on garde une bande
-   sombre derrière l'heure et la batterie pour qu'elles restent lisibles. */
-.statusbar-bg {
-  position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); z-index: 45;
-  background: #11162a; pointer-events: none;
-}

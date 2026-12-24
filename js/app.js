@@ -33,7 +33,16 @@ function applyTheme() {
   const t = store.getState().settings.theme;
   const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name=theme-color]').content = dark ? '#0f172a' : '#f6f7fb';
+  setBarColor();
+}
+
+// Couleur de la barre d'état de l'iPhone : celle de l'écran de démarrage tant qu'il est affiché,
+// puis celle du fond de l'app, pour que le haut de l'écran se prolonge sans coupure.
+const SPLASH_COLOR = '#111628';
+function setBarColor() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const color = document.getElementById('splash') ? SPLASH_COLOR : dark ? '#0b1120' : '#f6f7fb';
+  document.querySelector('meta[name=theme-color]').content = color;
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); render(); });
 
@@ -274,7 +283,7 @@ const splashStart = performance.now();
 function hideSplash() {
   const el = document.getElementById('splash');
   if (!el) return;
-  setTimeout(() => { el.classList.add('hide'); setTimeout(() => el.remove(), 500); },
+  setTimeout(() => { el.classList.add('hide'); setTimeout(() => { el.remove(); setBarColor(); }, 450); },
     Math.max(0, 1200 - (performance.now() - splashStart)));
 }
 
