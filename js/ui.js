@@ -5,25 +5,6 @@ import { icon } from './icons.js';
 const root = () => document.getElementById('sheet-root');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-// Bouton ＋ qui vient d'être touché : la feuille d'ajout sortira de cet endroit.
-let source = null;
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('.fab, .env-add, .env-new, .goal-new');
-  source = b ? { box: b.getBoundingClientRect(), color: getComputedStyle(b).backgroundColor, t: performance.now() } : null;
-}, true);
-
-/** La feuille s'ouvre depuis le bouton touché, comme si celui-ci grandissait. */
-function growFrom(wrap, from) {
-  const sheet = wrap.querySelector('.sheet');
-  wrap.classList.add('grow', 'open');
-  const r = sheet.getBoundingClientRect();
-  const x = Math.min(r.width, Math.max(0, from.box.left + from.box.width / 2 - r.left));
-  const y = Math.min(r.height, Math.max(0, from.box.top + from.box.height / 2 - r.top));
-  const far = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
-  sheet.animate([{ clipPath: `circle(28px at ${x}px ${y}px)`, backgroundColor: from.color }, { clipPath: `circle(${far}px at ${x}px ${y}px)` }],
-    { duration: 380, easing: 'cubic-bezier(.3, .7, .2, 1)' }).onfinish = () => wrap.classList.remove('grow');
-}
-
 /**
  * Ouvre une feuille modale qui monte du bas de l'écran.
  * `render(body, close)` remplit le contenu. Renvoie la fonction de fermeture.
@@ -55,10 +36,7 @@ export function openSheet({ title, color = 'var(--accent)', render, onClose }) {
   });
   wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   render(wrap.querySelector('.sheet-body'), close);
-  const from = source && performance.now() - source.t < 400 ? source : null;
-  source = null;
-  if (from && !calm.matches) growFrom(wrap, from);
-  else requestAnimationFrame(() => wrap.classList.add('open'));
+  requestAnimationFrame(() => wrap.classList.add('open'));
   return close;
 }
 

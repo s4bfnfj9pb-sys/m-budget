@@ -497,9 +497,7 @@ strong.neg { color: var(--danger) !important; }
 .row.is-paid .row-icon { background: color-mix(in srgb, var(--ok) 18%, transparent); }
 .row.is-late .row-icon { background: color-mix(in srgb, var(--danger) 16%, transparent); }
 
-/* ---------- Effets : feuille qui sort du bouton, maintenir, progression, recherche ---------- */
-.sheet-backdrop.grow .sheet { transform: none; transition: none; }
-
+/* ---------- Effets : maintenir, progression, recherche ---------- */
 .btn-hold {
   position: relative; overflow: hidden; color: #b91c1c; background: color-mix(in srgb, var(--danger) 14%, var(--card));
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
