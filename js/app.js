@@ -42,7 +42,7 @@ function applyTheme() {
 const SPLASH_COLOR = '#111628';
 function setBarColor() {
   const dark = document.documentElement.dataset.theme === 'dark';
-  const color = document.getElementById('splash') ? SPLASH_COLOR : dark ? '#0b0f1d' : '#f2f4f8';
+  const color = document.getElementById('splash') ? SPLASH_COLOR : dark ? '#0d0f0e' : '#f3f4f3';
   document.querySelector('meta[name=theme-color]').content = color;
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); render(); });

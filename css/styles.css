@@ -1,6 +1,6 @@
 /* =========================================================
    M’Y Budget
-   Couleurs 60-30-10 : fond clair, bleu nuit, framboise (actions seulement).
+   Couleurs 60-30-10 : fond clair, noir, vert (actions seulement).
    Espaces, tailles et arrondis : 3 5 8 13 21 34 55 89 144.
    Exceptions : texte courant 16, zone à toucher minimale 44.
    ========================================================= */
@@ -13,25 +13,25 @@
   --u: .0625rem;        /* 1 px à la taille de texte normale, plus si elle est agrandie */
   --display: "Schibsted Grotesk", var(--font);
 
-  --bg: #f2f4f8;
+  --bg: #f3f4f3;
   --card: #ffffff;
-  --fill: #e6e9f0;
-  --text: #111628;
-  --muted: #545c72;
-  --line: #dde1ea;
-  --edge: #7d869c;      /* contour des cases et des champs : 3:1 sur le fond */
-  --accent: #c01f56;
+  --fill: #e7e9e7;
+  --text: #0d0f0e;
+  --muted: #555b58;
+  --line: #dcdfdd;
+  --edge: #7b827e;      /* contour des cases et des champs : 3:1 sur le fond */
+  --accent: #0a7a4b;
   --on-accent: #ffffff;
   --danger: #b8230b;    /* rouge, toujours avec un signe, une icône ou un mot */
 
-  --night: #111628;     /* panneau du reste disponible */
+  --night: #0d0f0e;     /* panneau du reste disponible */
   --on-night: #ffffff;
-  --night-muted: #b4bcd2;
-  --night-line: #36405f;
-  --clasp: #fbbd1d;     /* or du fermoir : le repère « aujourd'hui » */
+  --night-muted: #b3bab6;
+  --night-line: #3a413d;
+  --clasp: #3ddc91;     /* vert clair : le repère « aujourd'hui » */
 
-  --s1: #111628; --s2: #68759a; --soon: #8a5300;       /* ambre : enveloppe bientôt vide */
-  --s3: #b3bdd6; --mark: #a8680a; /* graphiques */
+  --s1: #0d0f0e; --s2: #0a7a4b; --soon: #8a5300;       /* ambre : enveloppe bientôt vide */
+  --s3: #a9d8c1; --mark: #7a5a00; /* graphiques */
 
   --dock-h: 144px;
   --safe-t: env(safe-area-inset-top, 0px);
@@ -42,18 +42,18 @@
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --bg: #0b0f1d;
-  --card: #151b30;
-  --fill: #232b46;
-  --text: #f1f3f9;
-  --muted: #a7b0c8;
-  --line: #28314f;
-  --edge: #74809f;
-  --accent: #f0709b;
-  --on-accent: #1c0610;
+  --bg: #0d0f0e;
+  --card: #181b19;
+  --fill: #262b28;
+  --text: #f2f4f3;
+  --muted: #a9b1ad;
+  --line: #2b302d;
+  --edge: #78817c;
+  --accent: #3ddc91;
+  --on-accent: #04170d;
   --danger: #ff8f7a;
-  --night: #1b2340;
-  --s1: #e4e8f4; --s2: #8d9bc2; --s3: #4e5b83; --mark: #fbbd1d; --soon: #fbbd1d;
+  --night: #1f2421;
+  --s1: #f2f4f3; --s2: #3ddc91; --s3: #2b7d57; --mark: #fbbd1d; --soon: #fbbd1d;
   color-scheme: dark;
 }
 
