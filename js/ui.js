@@ -3,6 +3,26 @@ import { esc } from './utils.js';
 import { icon } from './icons.js';
 
 const root = () => document.getElementById('sheet-root');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Bouton ＋ qui vient d'être touché : la feuille d'ajout sortira de cet endroit.
+let source = null;
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.fab, .env-add, .env-new, .goal-new');
+  source = b ? { box: b.getBoundingClientRect(), color: getComputedStyle(b).backgroundColor, t: performance.now() } : null;
+}, true);
+
+/** La feuille s'ouvre depuis le bouton touché, comme si celui-ci grandissait. */
+function growFrom(wrap, from) {
+  const sheet = wrap.querySelector('.sheet');
+  wrap.classList.add('grow', 'open');
+  const r = sheet.getBoundingClientRect();
+  const x = Math.min(r.width, Math.max(0, from.box.left + from.box.width / 2 - r.left));
+  const y = Math.min(r.height, Math.max(0, from.box.top + from.box.height / 2 - r.top));
+  const far = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
+  sheet.animate([{ clipPath: `circle(28px at ${x}px ${y}px)`, backgroundColor: from.color }, { clipPath: `circle(${far}px at ${x}px ${y}px)` }],
+    { duration: 380, easing: 'cubic-bezier(.3, .7, .2, 1)' }).onfinish = () => wrap.classList.remove('grow');
+}
 
 /**
  * Ouvre une feuille modale qui monte du bas de l'écran.
@@ -35,7 +55,10 @@ export function openSheet({ title, color = 'var(--accent)', render, onClose }) {
   });
   wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   render(wrap.querySelector('.sheet-body'), close);
-  requestAnimationFrame(() => wrap.classList.add('open'));
+  const from = source && performance.now() - source.t < 400 ? source : null;
+  source = null;
+  if (from && !calm.matches) growFrom(wrap, from);
+  else requestAnimationFrame(() => wrap.classList.add('open'));
   return close;
 }
 
@@ -74,6 +97,79 @@ export const confirmBox = (title, message, okLabel = 'Confirmer', danger = false
       { label: 'Annuler', value: false, kind: 'btn-ghost' },
     ],
   }).then(Boolean);
+
+const HOLD_MS = 1200;
+
+/**
+ * Confirmation d'une action définitive : on maintient le bouton, il se remplit, et se vide si on
+ * lâche trop tôt. Un second bouton permet de confirmer sans maintenir (clavier, VoiceOver).
+ */
+export function holdConfirm({ title, message, label }) {
+  return new Promise((resolve) => {
+    let ok = false;
+    openSheet({
+      title,
+      onClose: () => resolve(ok),
+      render(body, close) {
+        body.innerHTML = `
+          <p class="muted center">${esc(message)}</p>
+          <div class="choice-list">
+            <button class="btn btn-hold btn-block btn-lg" data-hold><i></i><span>Maintenir : ${esc(label.toLowerCase())}</span></button>
+            <button class="btn btn-soft btn-block" data-tap>Confirmer sans maintenir</button>
+            <button class="btn btn-ghost btn-block" data-close>Annuler</button>
+          </div>`;
+        const yes = () => { ok = true; close(); };
+        const btn = body.querySelector('[data-hold]');
+        const fill = btn.querySelector('i');
+        let holding = false;
+        let k = 0;
+        let prev = 0;
+        const step = (t) => {
+          const dt = t - prev; prev = t;
+          k = Math.min(1, Math.max(0, k + (holding ? dt / HOLD_MS : -dt / 300)));
+          fill.style.transform = `scaleX(${k})`;
+          if (k === 1) { holding = false; yes(); return; }
+          if (holding || k > 0) requestAnimationFrame(step);
+        };
+        const start = () => { if (holding) return; holding = true; if (k === 0) { prev = performance.now(); requestAnimationFrame(step); } };
+        const stop = () => { holding = false; };
+        btn.addEventListener('pointerdown', start);
+        for (const n of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) btn.addEventListener(n, stop);
+        btn.addEventListener('contextmenu', (e) => e.preventDefault());
+        const tap = body.querySelector('[data-tap]');
+        tap.addEventListener('click', () => {
+          if (tap.classList.contains('btn-danger')) return yes();
+          tap.className = 'btn btn-danger btn-block';
+          tap.textContent = `Oui, ${label.toLowerCase()}`;
+        });
+      },
+    });
+  });
+}
+
+/**
+ * Bouton qui devient une barre de progression pendant `work(avance)`, puis reprend sa forme.
+ * `avance(0..1)` fait progresser la barre. `work` renvoie le mot affiché à la fin.
+ */
+export async function withProgress(btn, work) {
+  if (!btn || btn.classList.contains('busy')) return;
+  const html = btn.innerHTML;
+  btn.classList.add('busy');
+  btn.setAttribute('aria-busy', 'true');
+  btn.innerHTML = '<i></i>';
+  const fill = btn.firstElementChild;
+  const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+  fill.getBoundingClientRect();
+  let word = '';
+  try { word = await work((v) => { fill.style.transform = `scaleX(${v})`; }); } finally {
+    fill.style.transform = 'scaleX(1)';
+    await wait(calm.matches ? 0 : 380);
+    btn.classList.remove('busy');
+    btn.removeAttribute('aria-busy');
+    if (word) { btn.innerHTML = `${icon('check')}${esc(word)}`; await wait(1400); }
+    btn.innerHTML = html;
+  }
+}
 
 /** Demande la portée d'une modification sur un élément récurrent. */
 export const askScope = (action) => choose({

@@ -2,7 +2,7 @@
 import { addMonths, currentYM, monthLabel, euro, todayISO, prefGet, prefSet } from './utils.js';
 import * as store from './store.js';
 import { loadSample } from './sample.js';
-import { openSheet, confirmBox, toast } from './ui.js';
+import { openSheet, confirmBox, holdConfirm, withProgress, toast } from './ui.js';
 import { renderSeriesView } from './views/series.js';
 import { renderVariable } from './views/variable.js';
 import { renderEvolution } from './views/evolution.js';
@@ -246,11 +246,12 @@ function openSettings() {
         }
         const cats = e.target.closest('[data-cats]');
         if (cats) { close(); openCategoryManager(cats.dataset.cats); }
-        if (e.target.closest('#btn-export')) exportFile();
+        const exp = e.target.closest('#btn-export');
+        if (exp) withProgress(exp, exportFile);
         if (e.target.closest('#btn-purge')) { close(); openPurge(); }
         if (e.target.closest('#btn-reset')) {
           close();
-          if (await confirmBox('Tout effacer ?', 'Toutes vos données seront supprimées de cet appareil. Pensez à exporter avant.', 'Tout effacer', true)) {
+          if (await holdConfirm({ title: 'Tout effacer ?', message: 'Toutes vos données seront supprimées de cet appareil. Pensez à exporter avant.', label: 'Tout effacer' })) {
             store.resetAll();
             toast('Données effacées');
           }
@@ -312,7 +313,7 @@ function openPurge() {
         if (m) { ym = addMonths(ym, Number(m.dataset.m)); if (ym > now) ym = now; draw(); return; }
         if (e.target.closest('[data-go]')) {
           close();
-          if (!await confirmBox('Effacer définitivement ?', `Toutes les données avant ${monthLabel(ym).toLowerCase()} seront supprimées de cet appareil.`, 'Effacer', true)) return;
+          if (!await holdConfirm({ title: 'Effacer définitivement ?', message: `Toutes les données avant ${monthLabel(ym).toLowerCase()} seront supprimées de cet appareil.`, label: 'Effacer' })) return;
           store.purgeBefore(ym);
           go({ ym: ui.ym < ym ? ym : ui.ym });
           toast(`Données avant ${monthLabel(ym).toLowerCase()} effacées`);
@@ -323,13 +324,16 @@ function openPurge() {
   });
 }
 
-async function exportFile() {
+/** `advance(0..1)` fait avancer la barre du bouton. Renvoie le mot à afficher à la fin. */
+async function exportFile(advance) {
   // Les factures sont incluses dans la sauvegarde (encodées dans le fichier).
   const content = {};
   try {
-    for (const id of store.usedFileIds()) {
+    const ids = store.usedFileIds();
+    for (const [i, id] of ids.entries()) {
       const blob = await files.getFile(id);
       if (blob) content[id] = await files.blobToDataURL(blob);
+      advance(((i + 1) / ids.length) * 0.9);
     }
   } catch (e) {
     console.warn('Factures non exportées', e);
@@ -338,8 +342,10 @@ async function exportFile() {
   try {
     await cloud.saveFile(`mon-budget-${todayISO()}.json`, store.exportData(content));
     toast('Sauvegarde enregistrée');
+    return 'Exporté';
   } catch (e) {
     toast('Export annulé');
+    return '';
   }
 }
 

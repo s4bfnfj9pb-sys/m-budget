@@ -69,10 +69,17 @@ export function renderVariable(main, ctx) {
         <ul class="legend">${envs.filter((e) => e.spent > 0).sort((a, b) => b.spent - a.spent).slice(0, 5).map((e) =>
           `<li><span class="dot" style="--d:${esc(e.color)}"></span><span>${esc(e.emoji)} ${esc(e.name)}</span><b>${euro(e.spent, true)}</b></li>`).join('')}</ul>
       </section>
-      <h3 class="section-title">Dépenses de ${monthLabel(ctx.ym).split(' ')[0].toLowerCase()}</h3>
+      <div class="list-head searchable">
+        <h3 class="section-title">Dépenses de ${monthLabel(ctx.ym).split(' ')[0].toLowerCase()}</h3>
+        <div class="search" role="search">
+          <input type="search" enterkeyhint="search" autocomplete="off" placeholder="Rechercher" aria-label="Rechercher une dépense" tabindex="-1">
+          <button data-act="search" aria-label="Rechercher une dépense" aria-expanded="false"><span class="swap">${icon('search')}${icon('close')}</span></button>
+        </div>
+      </div>
+      <p class="no-match" role="status" hidden></p>
       ${[...days.entries()].map(([date, items]) => `
-        <h3 class="day-title"><span>${dayLabel(date)}</span><span>${euro(sum(items))}</span></h3>
-        <ul class="list">${items.map((e, i) => expenseRow(e, i)).join('')}</ul>`).join('')}`
+        <div class="day"><h3 class="day-title"><span>${dayLabel(date)}</span><span>${euro(sum(items))}</span></h3>
+        <ul class="list">${items.map((e, i) => expenseRow(e, i)).join('')}</ul></div>`).join('')}`
     : `<div class="empty"><p>Aucune dépense en ${monthLabel(ctx.ym).split(' ')[0].toLowerCase()}.<br>Touchez ＋ sur une enveloppe pour en ajouter une.</p></div>`}
     <button class="fab" data-act="add" aria-label="Ajouter une dépense">${icon('plus')}</button>`;
 
@@ -91,6 +98,8 @@ export function renderVariable(main, ctx) {
     });
   }
 
+  bindSearch(main, ctx.animateCharts !== false);
+
   main.onclick = async (e) => {
     const t = e.target;
     if (t.closest('[data-act="cats"]')) return openCategoryManager('variable', ctx.ym);
@@ -106,6 +115,55 @@ export function renderVariable(main, ctx) {
     const row = t.closest('[data-id]');
     if (row && await ctx.guard()) openExpenseForm(ctx, list.find((x) => x.id === row.dataset.id));
   };
+}
+
+// ---------- Recherche dans les dépenses du mois ----------
+let query = null; // null = recherche fermée ; gardée quand on modifie une dépense trouvée
+
+const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s]/g, '');
+
+/** La loupe se déroule en champ de texte ; la liste se filtre à chaque lettre. */
+function bindSearch(main, fresh) {
+  const head = main.querySelector('.searchable');
+  if (fresh || !head) query = null;
+  if (!head) return;
+  const input = head.querySelector('input');
+  const btn = head.querySelector('button');
+  const note = main.querySelector('.no-match');
+  const show = () => {
+    const open = query !== null;
+    head.classList.toggle('open', open);
+    input.tabIndex = open ? 0 : -1;
+    btn.setAttribute('aria-expanded', open);
+    btn.setAttribute('aria-label', open ? 'Fermer la recherche' : 'Rechercher une dépense');
+    const q = plain(query || '');
+    let found = 0;
+    main.querySelectorAll('.day').forEach((day) => {
+      let n = 0;
+      day.querySelectorAll('.row').forEach((r) => {
+        const ok = !q || plain(r.textContent).includes(q);
+        r.hidden = !ok;
+        if (ok) n++;
+      });
+      day.hidden = !n;
+      found += n;
+    });
+    note.hidden = found > 0;
+    note.textContent = found ? '' : `Aucune dépense ne contient « ${query} » ce mois-ci.`;
+  };
+  if (query !== null) input.value = query;
+  input.addEventListener('input', () => { query = input.value; show(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') input.blur();
+    if (e.key === 'Escape') btn.click();
+  });
+  btn.addEventListener('click', () => {
+    query = query === null ? '' : null;
+    input.value = '';
+    show();
+    if (query !== null) input.focus({ preventScroll: true }); else input.blur();
+  });
+  show();
 }
 
 function expenseRow(e, i) {
