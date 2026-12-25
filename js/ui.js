@@ -1,5 +1,6 @@
 // Composants d'interface réutilisables : feuille modale, choix, toast, sélecteurs.
 import { esc } from './utils.js';
+import { icon } from './icons.js';
 
 const root = () => document.getElementById('sheet-root');
 
@@ -15,7 +16,7 @@ export function openSheet({ title, color = 'var(--accent)', render, onClose }) {
       <div class="sheet-grip"></div>
       <div class="sheet-head">
         <h2>${esc(title)}</h2>
-        <button class="icon-btn" data-close aria-label="Fermer">✕</button>
+        <button class="icon-btn" data-close aria-label="Fermer">${icon('close')}</button>
       </div>
       <div class="sheet-body"></div>
     </div>`;
@@ -79,8 +80,8 @@ export const askScope = (action) => choose({
   title: action === 'delete' ? 'Supprimer…' : 'Appliquer la modification à…',
   message: 'Cet élément se répète chaque mois.',
   options: [
-    { label: 'Ce mois seulement', value: 'one', emoji: '📅', kind: 'btn-soft' },
-    { label: 'Ce mois et les suivants', value: 'future', emoji: '⏩', kind: action === 'delete' ? 'btn-danger' : 'btn-primary' },
+    { label: 'Ce mois seulement', value: 'one', kind: 'btn-soft' },
+    { label: 'Ce mois et les suivants', value: 'future', kind: action === 'delete' ? 'btn-danger' : 'btn-primary' },
     { label: 'Annuler', value: null, kind: 'btn-ghost' },
   ],
 });
@@ -115,7 +116,7 @@ export function emojiPicker(name, list, selected) {
       <input type="text" inputmode="text" enterkeyhint="done" autocomplete="off" aria-label="Taper un autre emoji" placeholder="＋">
     </label>
   </div>
-  <p class="emoji-hint">＋ : tape n'importe quel emoji avec le clavier 😀 de ton téléphone</p>`;
+  <p class="emoji-hint">＋ : tape n'importe quel emoji avec le clavier de ton téléphone</p>`;
 }
 
 /** Premier caractère visible (un emoji composé compte pour un seul). */

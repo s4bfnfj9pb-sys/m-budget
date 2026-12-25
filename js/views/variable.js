@@ -2,6 +2,7 @@
 // (ex. Essence 300 €) et chaque dépense saisie dedans fait baisser ce qui reste.
 import * as store from '../store.js';
 import { euro, esc, sum, parseAmount, dayLabel, monthLabel, daysInMonth } from '../utils.js';
+import { icon } from '../icons.js';
 import { openSheet, confirmBox, toast, chipPicker, bindPickers, amountField } from '../ui.js';
 import { drawChart } from '../charts.js';
 import { openCategoryEditor, openCategoryManager } from './categories.js';
@@ -21,7 +22,7 @@ function envelopeCard(e, i) {
       ${main}
       ${e.budget > 0 ? `<span class="progress small"><i style="width:${pct(e.spent, e.budget)}%"></i></span>` : ''}
     </button>
-    ${e.orphan ? '' : `<button class="env-add" data-add="${esc(e.id)}" aria-label="Ajouter une dépense dans ${esc(e.name)}">＋</button>`}
+    ${e.orphan ? '' : `<button class="env-add" data-add="${esc(e.id)}" aria-label="Ajouter une dépense dans ${esc(e.name)}">${icon('plus')}</button>`}
   </div>`;
 }
 
@@ -46,18 +47,18 @@ export function renderVariable(main, ctx) {
   main.innerHTML = `
     <section class="card hero hero-fixed" style="--c:${ctx.color}">
       <div class="fixed-stats">
-        <div><small>✉️ Mis de côté</small><strong>${euro(totalBudget, true)}</strong></div>
-        <div><small>💸 Dépensé</small><strong>${euro(spentIn, true)}</strong></div>
-        <div><small>✅ Reste</small><strong class="${left < 0 ? 'neg' : 'ok'}">${signed(left, true)}</strong></div>
+        <div><small>Mis de côté</small><strong>${euro(totalBudget, true)}</strong></div>
+        <div><small>Dépensé</small><strong>${euro(spentIn, true)}</strong></div>
+        <div><small>Reste</small><strong class="${left < 0 ? 'neg' : 'ok'}">${signed(left, true)}</strong></div>
       </div>
       <div class="progress"><i style="width:${pct(spentIn, totalBudget)}%;background:${spentIn > totalBudget ? 'var(--danger)' : 'var(--c)'}"></i></div>
       <small class="muted">${totalBudget ? `${pct(spentIn, totalBudget)} % de l'argent des enveloppes utilisé` : 'Mettez de l\'argent de côté dans vos enveloppes'}</small>
     </section>
 
-    <div class="list-tools"><h3 class="section-title inline">✉️ Mes enveloppes</h3><button class="link-btn" data-act="cats">⚙️ Gérer</button></div>
+    <div class="list-head"><h3 class="section-title">Mes enveloppes</h3><button class="link-btn" data-act="cats">Gérer</button></div>
     <div class="envs">
       ${shown.map(envelopeCard).join('')}
-      <button class="env card env-new" data-act="new-env"><span class="env-emoji">➕</span><span class="env-name">Nouvelle enveloppe</span></button>
+      <button class="env card env-new" data-act="new-env"><span class="env-emoji">${icon('plus')}</span><span class="env-name">Nouvelle enveloppe</span></button>
     </div>
     ${empty.length ? `<p class="env-chips-title">Enveloppes vides : touchez-en une pour y mettre de l'argent</p><div class="env-chips">${empty.map((e) => `<button class="env-chip" data-env="${esc(e.id)}" style="--ec:${esc(e.color)}">${esc(e.emoji)} ${esc(e.name)}</button>`).join('')}</div>` : ''}
 
@@ -68,12 +69,12 @@ export function renderVariable(main, ctx) {
         <ul class="legend">${envs.filter((e) => e.spent > 0).sort((a, b) => b.spent - a.spent).slice(0, 5).map((e) =>
           `<li><span class="dot" style="--d:${esc(e.color)}"></span><span>${esc(e.emoji)} ${esc(e.name)}</span><b>${euro(e.spent, true)}</b></li>`).join('')}</ul>
       </section>
-      <h3 class="section-title">🧾 Dépenses de ${monthLabel(ctx.ym).split(' ')[0].toLowerCase()}</h3>
+      <h3 class="section-title">Dépenses de ${monthLabel(ctx.ym).split(' ')[0].toLowerCase()}</h3>
       ${[...days.entries()].map(([date, items]) => `
         <h3 class="day-title"><span>${dayLabel(date)}</span><span>${euro(sum(items))}</span></h3>
         <ul class="list">${items.map((e, i) => expenseRow(e, i)).join('')}</ul>`).join('')}`
-    : `<div class="empty"><div class="empty-emoji">✉️</div><p>Aucune dépense en ${monthLabel(ctx.ym).split(' ')[0].toLowerCase()}.<br>Touchez ＋ sur une enveloppe pour en ajouter une.</p></div>`}
-    <button class="fab" data-act="add" aria-label="Ajouter une dépense">＋</button>`;
+    : `<div class="empty"><p>Aucune dépense en ${monthLabel(ctx.ym).split(' ')[0].toLowerCase()}.<br>Touchez ＋ sur une enveloppe pour en ajouter une.</p></div>`}
+    <button class="fab" data-act="add" aria-label="Ajouter une dépense">${icon('plus')}</button>`;
 
   if (list.length) {
     const withSpent = envs.filter((e) => e.spent > 0).sort((a, b) => b.spent - a.spent);
@@ -134,10 +135,10 @@ function openEnvelope(ctx, id) {
           ${env.budget > 0 ? '' : '<small class="muted">Touchez « Modifier » pour mettre de l\'argent dans cette enveloppe.</small>'}
         </div>
         ${env.orphan ? '' : `<div class="btn-row">
-          <button class="btn btn-primary" data-act="add">➕ Dépense</button>
-          <button class="btn btn-soft" data-act="edit">✏️ Modifier</button>
+          <button class="btn btn-primary" data-act="add">${icon('plus')}Dépense</button>
+          <button class="btn btn-soft" data-act="edit">Modifier</button>
         </div>`}
-        <h3 class="section-title">🧾 ${items.length} dépense${items.length > 1 ? 's' : ''}</h3>
+        <h3 class="section-title">${items.length} dépense${items.length > 1 ? 's' : ''}</h3>
         ${items.length ? `<ul class="list">${items.map((e, i) => `<li class="row" style="--i:${i}"><button class="row-main" data-id="${esc(e.id)}">
             <span class="row-text"><b>${esc(e.note || env.name)}</b><small>${dayLabel(e.date)}</small></span>
             <span class="row-amount">−${euro(e.amount)}</span></button></li>`).join('')}</ul>`
@@ -165,23 +166,23 @@ export function openExpenseForm(ctx, exp, envelopeId) {
   const [y, m] = ctx.ym.split('-');
   const fixedEnv = !exp && envelopeId ? store.getCategory('variable', envelopeId) : null;
   openSheet({
-    title: exp ? '✏️ Modifier la dépense' : fixedEnv ? `${fixedEnv.emoji} ${fixedEnv.name}` : '🛒 Nouvelle dépense',
+    title: exp ? 'Modifier la dépense' : fixedEnv ? `${fixedEnv.emoji} ${fixedEnv.name}` : 'Nouvelle dépense',
     color: fixedEnv ? fixedEnv.color : ctx.color,
     render(body, close) {
       body.innerHTML = `
         <form class="form" novalidate>
           ${amountField(v.amount)}
           ${fixedEnv ? `<input type="hidden" name="categoryId" value="${esc(fixedEnv.id)}">${leftHint(ctx.ym, fixedEnv.id)}`
-            : `<div class="field"><span class="label">✉️ Dans quelle enveloppe ? (ce qu'il reste)</span>${chipPicker('categoryId', chips, v.categoryId)}</div>`}
+            : `<div class="field"><span class="label">Dans quelle enveloppe ? (ce qu'il reste)</span>${chipPicker('categoryId', chips, v.categoryId)}</div>`}
           <div class="field-row">
-            <label class="field"><span class="label">📅 Date</span>
+            <label class="field"><span class="label">Date</span>
               <input class="input" type="date" name="date" value="${v.date}" min="${y}-${m}-01" max="${y}-${m}-${daysInMonth(ctx.ym)}"></label>
-            <label class="field"><span class="label">📝 Note</span>
+            <label class="field"><span class="label">Note</span>
               <input class="input" name="note" value="${esc(v.note)}" placeholder="Facultatif" maxlength="60"></label>
           </div>
           <p class="form-error" role="alert"></p>
-          <button class="btn btn-primary btn-block btn-lg" type="submit">${exp ? '💾 Enregistrer' : '✅ Ajouter'}</button>
-          ${exp ? '<button class="btn btn-ghost-danger btn-block" type="button" data-del>🗑️ Supprimer</button>' : ''}
+          <button class="btn btn-primary btn-block btn-lg" type="submit">${exp ? 'Enregistrer' : 'Ajouter'}</button>
+          ${exp ? '<button class="btn btn-ghost-danger btn-block" type="button" data-del>Supprimer</button>' : ''}
         </form>`;
       const form = body.querySelector('form');
       bindPickers(form);
@@ -197,16 +198,16 @@ export function openExpenseForm(ctx, exp, envelopeId) {
         if (!categoryId) { err.textContent = 'Choisissez une enveloppe.'; return; }
         store.saveExpense({ ...v, amount, date: form.date.value, categoryId, note: form.note.value.trim() });
         close();
-        if (exp) return toast('💾 Modifié');
+        if (exp) return toast('Modifié');
         const env = store.envelopes(form.date.value.slice(0, 7)).find((x) => x.id === categoryId);
-        toast(env ? `✅ −${euro(amount)} · ${env.emoji} il reste ${signed(env.left)}` : `✅ ${euro(amount)} ajouté`);
+        toast(env ? `−${euro(amount)} · ${env.name} : il reste ${signed(env.left)}` : `${euro(amount)} ajouté`);
       });
       form.querySelector('[data-del]')?.addEventListener('click', async () => {
         close();
         if (!await confirmBox('Supprimer cette dépense ?', `${euro(exp.amount)} · ${exp.note || store.getCategory('variable', exp.categoryId).name}`, 'Supprimer', true)) return;
         const backup = { ...exp };
         store.deleteExpense(exp.id);
-        toast('🗑️ Dépense supprimée', { label: 'Annuler', run: () => store.update((s) => s.expenses.push(backup)) });
+        toast('Dépense supprimée', { label: 'Annuler', run: () => store.update((s) => s.expenses.push(backup)) });
       });
     },
   });

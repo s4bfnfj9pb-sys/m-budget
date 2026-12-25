@@ -16,21 +16,21 @@ export function renderEvolution(main, ctx) {
     <div class="segmented" role="radiogroup" aria-label="Période">
       ${[6, 12].map((p) => `<button data-period="${p}" class="${p === period ? 'on' : ''}" role="radio" aria-checked="${p === period}">${p} mois</button>`).join('')}
     </div>
-    <div class="kpis">
-      <div class="kpi card"><span>💸</span><small>Dépenses moy.</small><b>${euro(avg('expenses'), true)}</b></div>
-      <div class="kpi card"><span>🐷</span><small>Épargné</small><b>${euro(totalSaved, true)}</b></div>
-      <div class="kpi card"><span>🏆</span><small>Meilleur mois</small><b>${monthShort(best.ym)}</b></div>
+    <div class="kpis card">
+      <div class="kpi"><small>Dépenses moy.</small><b>${euro(avg('expenses'), true)}</b></div>
+      <div class="kpi"><small>Épargné</small><b>${euro(totalSaved, true)}</b></div>
+      <div class="kpi"><small>Meilleur mois</small><b>${monthShort(best.ym)}</b></div>
     </div>
     <section class="card chart-card">
-      <h3 class="card-title">📊 Revenus, dépenses, épargne</h3>
+      <h3 class="card-title">Revenus, dépenses, épargne</h3>
       <div class="chart-box"><canvas id="bars" role="img" aria-label="Graphique revenus, dépenses et épargne par mois"></canvas></div>
     </section>
     <section class="card chart-card">
-      <h3 class="card-title">📈 Reste disponible chaque mois</h3>
+      <h3 class="card-title">Reste disponible chaque mois</h3>
       <div class="chart-box small"><canvas id="line" role="img" aria-label="Courbe du solde mensuel"></canvas></div>
     </section>
     <section class="card table-card">
-      <h3 class="card-title">🧾 Récapitulatif</h3>
+      <h3 class="card-title">Récapitulatif</h3>
       <table class="recap">
         <thead><tr><th>Mois</th><th class="c-income">Rev.</th><th class="c-exp">Dép.</th><th class="c-sav">Ép.</th><th>Reste</th></tr></thead>
         <tbody>
@@ -51,10 +51,10 @@ export function renderEvolution(main, ctx) {
     data: {
       labels,
       datasets: [
-        { label: 'Revenus', data: rows.map((r) => r.income), backgroundColor: cssVar('--c-income'), borderRadius: 6 },
+        { label: 'Revenus', data: rows.map((r) => r.income), backgroundColor: cssVar('--c-income'), borderRadius: 4 },
         { label: 'Dépenses fixes', data: rows.map((r) => r.fixed), backgroundColor: cssVar('--c-fixed'), stack: 'dep', borderRadius: 4 },
         { label: 'Dépenses variables', data: rows.map((r) => r.variable), backgroundColor: cssVar('--c-variable'), stack: 'dep', borderRadius: 4 },
-        { label: 'Épargne', data: rows.map((r) => r.savings), backgroundColor: cssVar('--c-savings'), borderRadius: 6 },
+        { label: 'Épargne', data: rows.map((r) => r.savings), backgroundColor: cssVar('--c-savings'), borderRadius: 4 },
       ],
     },
     options: {

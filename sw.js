@@ -1,6 +1,6 @@
 // Service worker : met l'app en cache pour qu'elle fonctionne hors ligne.
 // Pensez à changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'mon-budget-v18';
+const VERSION = 'mon-budget-v19';
 const ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const ASSETS = [
   './js/cloud.js',
   './js/files.js',
   './js/motion.js',
+  './js/icons.js',
   './js/views/series.js',
   './js/views/variable.js',
   './js/views/evolution.js',

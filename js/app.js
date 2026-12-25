@@ -10,13 +10,14 @@ import { openCategoryManager } from './views/categories.js';
 import * as cloud from './cloud.js';
 import * as files from './files.js';
 import { showChanges } from './motion.js';
+import { icon } from './icons.js';
 
 export const TABS = [
-  { id: 'income', label: 'Revenus', emoji: '💰', color: '#10b981' },
-  { id: 'fixed', label: 'Fixes', emoji: '📌', color: '#3b82f6' },
-  { id: 'variable', label: 'Variables', emoji: '🛒', color: '#f97316' },
-  { id: 'savings', label: 'Épargne', emoji: '🐷', color: '#8b5cf6' },
-  { id: 'evolution', label: 'Évolution', emoji: '📈', color: '#14b8a6' },
+  { id: 'income', label: 'Revenus', color: '#10b981' },
+  { id: 'fixed', label: 'Fixes', color: '#3b82f6' },
+  { id: 'variable', label: 'Variables', color: '#f97316' },
+  { id: 'savings', label: 'Épargne', color: '#8b5cf6' },
+  { id: 'evolution', label: 'Évolution', color: '#14b8a6' },
 ];
 
 const ui = {
@@ -53,7 +54,7 @@ const isPast = () => ui.ym < currentYM();
 /** À appeler avant toute création/modification/suppression. */
 async function guard() {
   if (!isPast() || ui.unlocked.has(ui.ym)) return true;
-  const ok = await confirmBox('🔒 Mois passé',
+  const ok = await confirmBox('Mois passé',
     `${monthLabel(ui.ym)} est terminé. Voulez-vous vraiment le modifier ?`, 'Oui, modifier ce mois');
   if (ok) { ui.unlocked.add(ui.ym); render(); }
   return ok;
@@ -61,15 +62,15 @@ async function guard() {
 
 // ---------- Rendu ----------
 const SYNC = {
-  ok: ['☁️', 'Enregistré dans votre compte Claude'],
-  saving: ['⏳', 'Enregistrement…'],
-  error: ['⚠️', 'Échec de l\'enregistrement en ligne : réessayez plus tard'],
-  offline: ['📴', 'Hors connexion : les modifications ne sont pas enregistrées en ligne'],
-  full: ['⚠️', 'Espace de stockage plein : exportez puis supprimez d\'anciennes données'],
+  ok: ['cloud', 'Enregistré dans votre compte Claude'],
+  saving: ['saving', 'Enregistrement…'],
+  error: ['alert', 'Échec de l\'enregistrement en ligne : réessayez plus tard'],
+  offline: ['offline', 'Hors connexion : les modifications ne sont pas enregistrées en ligne'],
+  full: ['alert', 'Espace de stockage plein : exportez puis supprimez d\'anciennes données'],
 };
 function syncBadge() {
   const s = SYNC[ui.sync];
-  return s ? `<button class="sync-badge sync-${ui.sync}" id="sync-badge" title="${s[1]}" aria-label="${s[1]}">${s[0]}</button>` : '';
+  return s ? `<button class="sync-badge sync-${ui.sync}" id="sync-badge" title="${s[1]}" aria-label="${s[1]}">${icon(s[0])}</button>` : '';
 }
 
 function renderHeader() {
@@ -80,24 +81,24 @@ function renderHeader() {
   const base = Math.max(t.income, t.fixed + t.variable + t.savings, 1);
   const pct = (v) => `${Math.max(0, (v / base) * 100).toFixed(2)}%`;
   const lockBadge = isPast()
-    ? `<span class="badge ${ui.unlocked.has(ui.ym) ? 'badge-warn' : ''}">${ui.unlocked.has(ui.ym) ? '🔓 Mois passé' : '🔒 Mois passé'}</span>`
-    : (isNow ? '' : '<span class="badge">🔮 À venir</span>');
+    ? `<span class="badge ${ui.unlocked.has(ui.ym) ? 'badge-warn' : ''}">${icon(ui.unlocked.has(ui.ym) ? 'unlock' : 'lock')}Mois passé</span>`
+    : (isNow ? '' : '<span class="badge">À venir</span>');
 
   $('#header').innerHTML = `
     <div class="topbar">
       <div class="brand"><img class="brand-logo" src="icons/logo-mark.png" alt="">M’Y Budget</div>
       <div class="topbar-actions">
         ${syncBadge()}
-        <button class="icon-btn" id="btn-settings" aria-label="Réglages">⚙️</button>
+        <button class="icon-btn" id="btn-settings" aria-label="Réglages">${icon('settings')}</button>
       </div>
     </div>
     <div class="month-nav">
-      <button class="nav-arrow" data-month="-1" aria-label="Mois précédent">‹</button>
+      <button class="nav-arrow" data-month="-1" aria-label="Mois précédent">${icon('left')}</button>
       <button class="month-label" id="month-label" title="Revenir au mois actuel">
         <strong>${monthLabel(ui.ym)}</strong>
         ${lockBadge || '<span class="badge badge-now">Ce mois-ci</span>'}
       </button>
-      <button class="nav-arrow" data-month="1" aria-label="Mois suivant">›</button>
+      <button class="nav-arrow" data-month="1" aria-label="Mois suivant">${icon('right')}</button>
     </div>
     <section class="summary card" aria-label="Résumé du mois">
       <div class="summary-main">
@@ -123,7 +124,7 @@ function renderTabs() {
   if (!bar.firstElementChild) {
     bar.innerHTML = `<div class="tab-track"><span class="tab-pill" aria-hidden="true"></span>${TABS.map((t) => `
       <button class="tab" data-tab="${t.id}" style="--tc:${t.color}" aria-label="${t.label}">
-        <span class="tab-emoji">${t.emoji}</span><span class="tab-label">${t.label}</span>
+        <span class="tab-icon">${icon(t.id)}</span><span class="tab-label">${t.label}</span>
       </button>`).join('')}</div>`;
   }
   const at = TABS.findIndex((t) => t.id === ui.tab);
@@ -201,40 +202,40 @@ for (const type of ['gesturestart', 'gesturechange']) {
 // ---------- Réglages ----------
 function openSettings() {
   openSheet({
-    title: '⚙️ Réglages',
+    title: 'Réglages',
     render(body, close) {
       const s = store.getState().settings;
       body.innerHTML = `
-        <h3 class="section-title">🎨 Apparence</h3>
+        <h3 class="section-title">Apparence</h3>
         <div class="segmented" role="radiogroup">
-          ${[['light', '☀️ Clair'], ['dark', '🌙 Sombre'], ['auto', '📱 Auto']].map(([v, l]) =>
+          ${[['light', 'Clair'], ['dark', 'Sombre'], ['auto', 'Auto']].map(([v, l]) =>
             `<button data-theme-v="${v}" class="${s.theme === v ? 'on' : ''}" role="radio" aria-checked="${s.theme === v}">${l}</button>`).join('')}
         </div>
 
-        <h3 class="section-title">🧪 Données d'exemple</h3>
+        <h3 class="section-title">Données d'exemple</h3>
         <label class="toggle-row">
           <span>Afficher des données d'exemple<small>Pour découvrir l'app. À désactiver avant de saisir vos vraies données.</small></span>
           <input type="checkbox" class="switch" id="sample-toggle" ${s.sampleData ? 'checked' : ''}>
         </label>
 
-        <h3 class="section-title">🏷️ Catégories</h3>
+        <h3 class="section-title">Catégories</h3>
         <div class="btn-row">
-          <button class="btn btn-soft" data-cats="fixed">📌 Fixes</button>
-          <button class="btn btn-soft" data-cats="variable">✉️ Enveloppes</button>
+          <button class="btn btn-soft" data-cats="fixed">Fixes</button>
+          <button class="btn btn-soft" data-cats="variable">Enveloppes</button>
         </div>
 
-        <h3 class="section-title">💾 Sauvegarde</h3>
+        <h3 class="section-title">Sauvegarde</h3>
         <div class="btn-row">
-          <button class="btn btn-soft" id="btn-export">⬇️ Exporter</button>
-          <label class="btn btn-soft">⬆️ Importer<input type="file" id="file-import" accept="application/json,.json" hidden></label>
+          <button class="btn btn-soft" id="btn-export">${icon('download')}Exporter</button>
+          <label class="btn btn-soft">${icon('upload')}Importer<input type="file" id="file-import" accept="application/json,.json" hidden></label>
         </div>
         <p class="muted small">${cloud.isCloud()
-          ? '☁️ Vos données sont enregistrées dans un espace privé de votre compte Claude : vous les retrouvez sur tous vos appareils. Un export de temps en temps reste une bonne précaution.'
-          : '📱 Vos données restent uniquement sur cet appareil. Exportez-les régulièrement pour ne rien perdre.'}</p>
+          ? 'Vos données sont enregistrées dans un espace privé de votre compte Claude : vous les retrouvez sur tous vos appareils. Un export de temps en temps reste une bonne précaution.'
+          : 'Vos données restent uniquement sur cet appareil. Exportez-les régulièrement pour ne rien perdre.'}</p>
 
-        <h3 class="section-title">🧹 Faire le ménage</h3>
-        <button class="btn btn-soft btn-block" id="btn-purge">🗓️ Effacer les mois avant…</button>
-        <button class="btn btn-ghost-danger btn-block" id="btn-reset">🗑️ Tout effacer</button>
+        <h3 class="section-title">Faire le ménage</h3>
+        <button class="btn btn-soft btn-block" id="btn-purge">Effacer les mois avant…</button>
+        <button class="btn btn-ghost-danger btn-block" id="btn-reset">${icon('trash')}Tout effacer</button>
         <p class="muted small center">M’Y Budget · gérez, suivez, économisez</p>`;
 
       body.addEventListener('click', async (e) => {
@@ -256,7 +257,7 @@ function openSettings() {
         }
       });
       body.querySelector('#sample-toggle').addEventListener('change', (e) => {
-        if (e.target.checked) { loadSample(); toast('🧪 Données d\'exemple ajoutées'); } else { store.removeSample(); toast('Données d\'exemple retirées'); }
+        if (e.target.checked) { loadSample(); toast('Données d\'exemple ajoutées'); } else { store.removeSample(); toast('Données d\'exemple retirées'); }
       });
       body.querySelector('#file-import').addEventListener('change', async (e) => {
         const file = e.target.files[0];
@@ -270,9 +271,9 @@ function openSettings() {
             await files.putFile(id, await files.dataURLToBlob(url));
           }
           store.importData(data);
-          toast('✅ Données importées');
+          toast('Données importées');
         } catch (err) {
-          toast(`❌ ${err.message || 'Fichier invalide'}`);
+          toast(`${err.message || 'Fichier invalide'}`);
         }
       });
     },
@@ -285,7 +286,7 @@ function openPurge() {
   const sept = `${now.slice(0, 4)}-09`;
   let ym = sept <= now ? sept : now;
   openSheet({
-    title: '🗓️ Effacer les anciens mois',
+    title: 'Effacer les anciens mois',
     render(body, close) {
       const draw = () => {
         const n = store.purgePreview(ym);
@@ -293,18 +294,18 @@ function openPurge() {
         body.innerHTML = `
           <p class="muted center">Tout ce qui est <b>avant ${monthLabel(ym).toLowerCase()}</b> sera effacé. ${monthLabel(ym)} et les mois suivants ne changent pas.</p>
           <div class="month-nav purge-nav">
-            <button class="nav-arrow" data-m="-1" aria-label="Mois précédent">‹</button>
+            <button class="nav-arrow" data-m="-1" aria-label="Mois précédent">${icon('left')}</button>
             <div class="month-label"><small class="muted">Garder à partir de</small><strong>${monthLabel(ym)}</strong></div>
-            <button class="nav-arrow" data-m="1" aria-label="Mois suivant" ${ym >= now ? 'disabled' : ''}>›</button>
+            <button class="nav-arrow" data-m="1" aria-label="Mois suivant" ${ym >= now ? 'disabled' : ''}>${icon('right')}</button>
           </div>
           <ul class="purge-list">
-            <li>🛒 ${n.expenses} dépense${n.expenses > 1 ? 's' : ''} variable${n.expenses > 1 ? 's' : ''} effacée${n.expenses > 1 ? 's' : ''}</li>
-            <li>📌 Revenus, dépenses fixes et épargne des mois d'avant effacés (${n.series} élément${n.series > 1 ? 's' : ''} concerné${n.series > 1 ? 's' : ''}). Ceux qui se répètent continuent à partir de ${monthLabel(ym).split(' ')[0].toLowerCase()}.</li>
-            ${n.invoices ? `<li>📎 ${n.invoices} facture${n.invoices > 1 ? 's' : ''} effacée${n.invoices > 1 ? 's' : ''}</li>` : ''}
-            <li>🐷 Le cumul de l'épargne ne comptera plus que les versements à partir de ${monthLabel(ym).split(' ')[0].toLowerCase()}.</li>
+            <li>${n.expenses} dépense${n.expenses > 1 ? 's' : ''} variable${n.expenses > 1 ? 's' : ''} effacée${n.expenses > 1 ? 's' : ''}</li>
+            <li>Revenus, dépenses fixes et épargne des mois d'avant effacés (${n.series} élément${n.series > 1 ? 's' : ''} concerné${n.series > 1 ? 's' : ''}). Ceux qui se répètent continuent à partir de ${monthLabel(ym).split(' ')[0].toLowerCase()}.</li>
+            ${n.invoices ? `<li>${n.invoices} facture${n.invoices > 1 ? 's' : ''} effacée${n.invoices > 1 ? 's' : ''}</li>` : ''}
+            <li>Le cumul de l'épargne ne comptera plus que les versements à partir de ${monthLabel(ym).split(' ')[0].toLowerCase()}.</li>
           </ul>
-          <p class="muted small center">💡 Faites un ⬇️ Exporter avant : vous pourrez tout récupérer avec ⬆️ Importer.</p>
-          <button class="btn btn-danger btn-block btn-lg" data-go ${nothing ? 'disabled' : ''}>${nothing ? 'Rien à effacer avant ce mois' : `🗑️ Effacer avant ${monthLabel(ym).toLowerCase()}`}</button>`;
+          <p class="muted small center">Faites un export avant : vous pourrez tout récupérer en l’important.</p>
+          <button class="btn btn-danger btn-block btn-lg" data-go ${nothing ? 'disabled' : ''}>${nothing ? 'Rien à effacer avant ce mois' : `Effacer avant ${monthLabel(ym).toLowerCase()}`}</button>`;
       };
       body.addEventListener('click', async (e) => {
         const m = e.target.closest('[data-m]');
@@ -314,7 +315,7 @@ function openPurge() {
           if (!await confirmBox('Effacer définitivement ?', `Toutes les données avant ${monthLabel(ym).toLowerCase()} seront supprimées de cet appareil.`, 'Effacer', true)) return;
           store.purgeBefore(ym);
           go({ ym: ui.ym < ym ? ym : ui.ym });
-          toast(`🧹 Données avant ${monthLabel(ym).toLowerCase()} effacées`);
+          toast(`Données avant ${monthLabel(ym).toLowerCase()} effacées`);
         }
       });
       draw();
@@ -332,11 +333,11 @@ async function exportFile() {
     }
   } catch (e) {
     console.warn('Factures non exportées', e);
-    toast('⚠️ Les factures n\'ont pas pu être ajoutées à la sauvegarde');
+    toast('Les factures n\'ont pas pu être ajoutées à la sauvegarde');
   }
   try {
     await cloud.saveFile(`mon-budget-${todayISO()}.json`, store.exportData(content));
-    toast('💾 Sauvegarde enregistrée');
+    toast('Sauvegarde enregistrée');
   } catch (e) {
     toast('Export annulé');
   }
@@ -369,7 +370,7 @@ async function start() {
   if (inClaude) {
     // Dans Claude : on attend les données du compte avant d'afficher quoi que ce soit,
     // pour ne jamais écraser des données en ligne par celles (ou les exemples) de l'appareil.
-    $('#view').innerHTML = '<div class="empty"><div class="empty-emoji">☁️</div><p>Chargement de vos données…</p></div>';
+    $('#view').innerHTML = '<div class="empty"><p>Chargement de vos données…</p></div>';
     const res = await cloud.connect();
     if (res.mode === 'cloud') {
       if (res.data) {
@@ -385,7 +386,7 @@ async function start() {
   store.subscribe(cleanFiles);
   cleanFiles();
   if (!store.getState().settings.initialized) {
-    // Premier lancement : on affiche des exemples (désactivables dans ⚙️).
+    // Premier lancement : on affiche des exemples (désactivables dans les réglages).
     store.getState().settings.initialized = true;
     loadSample();
   } else {
