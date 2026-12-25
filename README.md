@@ -10,20 +10,19 @@ Elle s'installe sur l'écran d'accueil du téléphone comme une vraie app, **fon
 
 ## ✨ Fonctionnalités
 
-- **5 rubriques** en bas de l'écran, avec l'action principale juste au-dessus, sous le pouce.
-- **Sélecteur de mois** (touchez le mois pour revenir au mois actuel, ou glissez l'en-tête à gauche/droite)
-  et **reste disponible** : montant, somme par jour jusqu'à la fin du mois, et une réglette d'un trait par jour.
-  Traits blancs = part des revenus déjà utilisée, repère doré = aujourd'hui.
+- **5 onglets** colorés : 💰 Revenus (vert), 📌 Dépenses fixes (bleu), 🛒 Dépenses variables (orange), 🐷 Épargne (violet), 📈 Évolution (turquoise).
+- **Sélecteur de mois** `‹ Décembre 2026 ›` (touchez le mois pour revenir au mois actuel, ou glissez l'en-tête à gauche/droite)
+  et **carte de synthèse** : reste disponible, revenus, dépenses, épargne.
 - **Revenus / fixes / épargne** : récurrents chaque mois (par défaut) ou ponctuels.
-- **Dépenses fixes** : case « Payée » propre à chaque mois, dépenses « À payer » puis « Payées », retard signalé.
-  Le trombone sur chaque dépense joint les factures du mois (photo, image ou PDF), rangées sur
+- **Dépenses fixes** : case « Payée » propre à chaque mois, liste triée par jour, totaux prévu / payé / reste,
+  dépense payée barrée en vert, dépense en retard signalée en rouge ⚠️.
+  Bouton 📎 sur chaque dépense pour joindre les factures du mois (photo, image ou PDF), rangées sur
   l'appareil (IndexedDB) et incluses dans l'export.
-- **Dépenses variables** : enveloppes avec leur reste, montant saisi en premier, liste groupée par jour.
+- **Dépenses variables** : bouton ＋ flottant, montant saisi en premier, catégorie en un tap, liste groupée par jour,
+  graphique en anneau par catégorie. Catégories modifiables (🏷️ Catégories).
 - **Épargne** : versements par compte/objectif, total du mois, cumul, progression vers un montant visé.
-- **Évolution** sur 6 ou 12 mois : barres empilées (fixes, variables, épargne) face aux revenus, courbe du reste, tableau récapitulatif.
-- **Annuler** : chaque suppression peut être annulée pendant 8 secondes.
-- **Téléphone et iPad** : une colonne sur téléphone, deux colonnes sur iPad, en portrait comme en paysage.
-- **Mode clair / sombre / auto**, données d'exemple désactivables, **export / import** d'un fichier de sauvegarde (Réglages).
+- **Évolution** sur 6 ou 12 mois : barres revenus / dépenses (fixes + variables) / épargne, courbe du reste, tableau récapitulatif.
+- **Mode clair / sombre / auto**, données d'exemple désactivables, **export / import** d'un fichier de sauvegarde (⚙️ Réglages).
 
 ## 🧮 Règles de calcul
 
@@ -31,7 +30,7 @@ Elle s'installe sur l'écran d'accueil du téléphone comme une vraie app, **fon
 - Un élément récurrent est enregistré **une seule fois** ; ses mois sont calculés à la volée (aucune duplication).
 - Modifier ou supprimer un élément récurrent propose **« Ce mois seulement »** ou **« Ce mois et les suivants »** :
   les mois précédents ne bougent jamais.
-- Un mois passé est **protégé** : toute modification demande une confirmation (« Mois passé »).
+- Un mois passé est **protégé** : toute modification demande une confirmation (🔒 Mois passé).
   Cocher « Payée » reste possible à tout moment.
 
 ## ▶️ Lancer l'app sur l'ordinateur
@@ -72,10 +71,10 @@ est de la mettre en ligne gratuitement (les données, elles, restent sur votre t
 ## 💾 Sauvegarder ses données
 
 Les données sont stockées dans le navigateur du téléphone (`localStorage`). Si vous effacez les données de
-Safari/Chrome ou changez de téléphone, elles sont perdues : pensez à faire **Réglages → Exporter**
-de temps en temps. **Importer** restaure un fichier exporté (il remplace les données actuelles).
+Safari/Chrome ou changez de téléphone, elles sont perdues : pensez à faire **⚙️ Réglages → ⬇️ Exporter**
+de temps en temps. **⬆️ Importer** restaure un fichier exporté (il remplace les données actuelles).
 
-Au premier lancement, des **données d'exemple** sont affichées. Désactivez-les dans **Réglages → Données d'exemple**
+Au premier lancement, des **données d'exemple** sont affichées. Désactivez-les dans **⚙️ Réglages → Données d'exemple**
 avant de saisir vos vraies données (seules les données d'exemple sont retirées).
 
 ## 🗂️ Organisation du code
@@ -87,13 +86,11 @@ sw.js                   Service worker : cache hors ligne
 css/styles.css          Styles, thèmes clair/sombre, animations
 vendor/chart.umd.min.js Chart.js 4 (inclus localement pour le hors ligne)
 icons/                  Icônes de l'app
-fonts/                  Police des titres, Schibsted Grotesk (licence OFL)
 js/
   app.js                Démarrage, navigation, en-tête + synthèse, réglages, export/import
   store.js              Données, persistance, récurrences, calculs (le cœur métier)
   utils.js              Dates, format €, saisie des montants
-  ui.js                 Feuilles modales, choix « ce mois / les suivants », messages, annulation, erreurs, sélecteurs
-  icons.js              Icônes au trait (Lucide, licence ISC)
+  ui.js                 Feuilles modales, choix « ce mois / les suivants », toasts, sélecteurs
   charts.js             Petite enveloppe autour de Chart.js
   sample.js             Données d'exemple
   views/

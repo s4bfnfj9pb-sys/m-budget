@@ -44,7 +44,7 @@ export function dayLabel(iso) {
   const date = new Date(y, m - 1, d);
   const today = todayISO();
   const yest = new Date(); yest.setDate(yest.getDate() - 1);
-  if (iso === today) return "Aujourd’hui";
+  if (iso === today) return "Aujourd'hui";
   if (iso === `${yest.getFullYear()}-${pad(yest.getMonth() + 1)}-${pad(yest.getDate())}`) return 'Hier';
   const s = `${DAYS[date.getDay()]} ${d} ${MONTHS[m - 1].toLowerCase()}`;
   return s.charAt(0).toUpperCase() + s.slice(1);

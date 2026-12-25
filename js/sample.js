@@ -24,7 +24,7 @@ export function loadSample() {
 
   const series = [
     S('income', 'Salaire', 2450, 28, { emoji: '💼' }),
-    S('income', 'Prime de fin d’année', 600, 15, { emoji: '🎁', recurring: false, start: addMonths(now, 0), end: addMonths(now, 0) }),
+    S('income', 'Prime de fin d\'année', 600, 15, { emoji: '🎁', recurring: false, start: addMonths(now, 0), end: addMonths(now, 0) }),
     S('fixed', 'Loyer', 820, 5, { emoji: '🏠', categoryId: 'f-logement' }),
     S('fixed', 'Électricité', 68, 10, { emoji: '⚡', categoryId: 'f-energie' }),
     S('fixed', 'Box internet', 30, 12, { emoji: '🌐', categoryId: 'f-telecom' }),

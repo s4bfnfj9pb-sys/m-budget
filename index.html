@@ -12,7 +12,6 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="M’Y Budget">
-  <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
   <script>
     // Applique le thème avant le premier affichage (évite un flash blanc en mode sombre).
@@ -24,12 +23,11 @@
 </head>
 <body>
   <div id="splash" aria-hidden="true"><img src="img/splash.jpg" alt=""></div>
-  <h1 class="sr-only">M’Y Budget</h1>
   <div class="app">
     <header id="header"></header>
     <main id="view" class="view"></main>
   </div>
-  <div id="dock" class="dock"></div>
+  <nav id="tabbar" class="tabbar" aria-label="Rubriques"></nav>
   <div id="sheet-root"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <noscript>Cette application a besoin de JavaScript.</noscript>
