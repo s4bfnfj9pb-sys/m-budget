@@ -120,6 +120,13 @@ export function update(mutator) {
   save();
 }
 
+/** Exécute une suppression et renvoie la fonction qui remet les données comme avant. */
+export function undoable(remove) {
+  const before = JSON.stringify(state);
+  remove();
+  return () => { state = normalize(JSON.parse(before)); save(); };
+}
+
 // ---------- Paramètres ----------
 export function setSetting(key, value) {
   update((s) => { s.settings[key] = value; });

@@ -13,77 +13,82 @@ export function renderEvolution(main, ctx) {
   const best = rows.reduce((a, b) => (b.remaining > a.remaining ? b : a), rows[0]);
 
   main.innerHTML = `
+    <header class="view-head"><div><h2>Évolution</h2><p>Jusqu'à ${monthLabel(ctx.ym).toLowerCase()}</p></div></header>
     <div class="segmented" role="radiogroup" aria-label="Période">
       ${[6, 12].map((p) => `<button data-period="${p}" class="${p === period ? 'on' : ''}" role="radio" aria-checked="${p === period}">${p} mois</button>`).join('')}
     </div>
-    <div class="kpis">
-      <div class="kpi card"><span>💸</span><small>Dépenses moy.</small><b>${euro(avg('expenses'), true)}</b></div>
-      <div class="kpi card"><span>🐷</span><small>Épargné</small><b>${euro(totalSaved, true)}</b></div>
-      <div class="kpi card"><span>🏆</span><small>Meilleur mois</small><b>${monthShort(best.ym)}</b></div>
-    </div>
-    <section class="card chart-card">
-      <h3 class="card-title">📊 Revenus, dépenses, épargne</h3>
-      <div class="chart-box"><canvas id="bars" role="img" aria-label="Graphique revenus, dépenses et épargne par mois"></canvas></div>
+    <dl class="kpis">
+      <div><dt>Dépenses par mois</dt><dd>${euro(avg('expenses'), true)}</dd></div>
+      <div><dt>Épargné en tout</dt><dd>${euro(totalSaved, true)}</dd></div>
+      <div><dt>Meilleur mois</dt><dd>${monthShort(best.ym)}</dd></div>
+    </dl>
+    <section class="panel chart-card">
+      <h3>Où va l'argent</h3>
+      <div class="chart-box"><canvas id="bars" role="img" aria-label="Dépenses fixes, dépenses variables et épargne par mois, comparées aux revenus. Les montants sont dans le tableau plus bas."></canvas></div>
     </section>
-    <section class="card chart-card">
-      <h3 class="card-title">📈 Reste disponible chaque mois</h3>
-      <div class="chart-box small"><canvas id="line" role="img" aria-label="Courbe du solde mensuel"></canvas></div>
+    <section class="panel chart-card">
+      <h3>Reste disponible</h3>
+      <div class="chart-box small"><canvas id="line" role="img" aria-label="Reste disponible par mois. Les montants sont dans le tableau plus bas."></canvas></div>
     </section>
-    <section class="card table-card">
-      <h3 class="card-title">🧾 Récapitulatif</h3>
+    <section class="panel chart-card">
+      <h3>Mois par mois</h3>
       <table class="recap">
-        <thead><tr><th>Mois</th><th class="c-income">Rev.</th><th class="c-exp">Dép.</th><th class="c-sav">Ép.</th><th>Reste</th></tr></thead>
+        <thead><tr><th>Mois</th><th>Revenus</th><th>Dépenses</th><th>Épargne</th><th>Reste</th></tr></thead>
         <tbody>
           ${rows.slice().reverse().map((r) => `<tr class="${r.ym === ctx.ym ? 'current' : ''}">
             <td>${monthShort(r.ym)}</td><td>${euro(r.income, true)}</td><td>${euro(r.expenses, true)}</td>
             <td>${euro(r.savings, true)}</td><td class="${r.remaining < 0 ? 'neg' : 'pos'}">${euro(r.remaining, true)}</td></tr>`).join('')}
         </tbody>
       </table>
-      <p class="muted small center">Période se terminant en ${monthLabel(ctx.ym).toLowerCase()} · changez de mois en haut</p>
     </section>`;
 
-  const labels = months.map(monthShort);
-  const anim = ctx.animateCharts === false ? false : { duration: 600 };
+  const labels = months.map((ym) => monthShort(ym).split(' ')[0]);
+  const anim = ctx.animateCharts === false ? false : { duration: 340 };
   const tooltip = { callbacks: { label: (t) => ` ${t.dataset.label} : ${euro(t.raw)}` } };
+
+  const bar = (label, key, color) => ({
+    label, data: rows.map((r) => r[key]), backgroundColor: cssVar(color), stack: 'sorties', order: 1, maxBarThickness: 34,
+    borderColor: cssVar('--card'), borderWidth: { top: 1 }, // fin liseré entre les parts
+  });
 
   drawChart('bars', main.querySelector('#bars'), {
     type: 'bar',
     data: {
       labels,
       datasets: [
-        { label: 'Revenus', data: rows.map((r) => r.income), backgroundColor: cssVar('--c-income'), borderRadius: 6 },
-        { label: 'Dépenses fixes', data: rows.map((r) => r.fixed), backgroundColor: cssVar('--c-fixed'), stack: 'dep', borderRadius: 4 },
-        { label: 'Dépenses variables', data: rows.map((r) => r.variable), backgroundColor: cssVar('--c-variable'), stack: 'dep', borderRadius: 4 },
-        { label: 'Épargne', data: rows.map((r) => r.savings), backgroundColor: cssVar('--c-savings'), borderRadius: 6 },
+        // Repère horizontal au niveau des revenus : la barre ne doit pas le dépasser.
+        { type: 'line', label: 'Revenus', data: rows.map((r) => r.income), showLine: false, pointStyle: 'line', pointRadius: period > 6 ? 8 : 13, pointHoverRadius: period > 6 ? 8 : 13, borderWidth: 3, borderColor: cssVar('--mark'), order: 0 },
+        bar('Dépenses fixes', 'fixed', '--s1'),
+        bar('Dépenses variables', 'variable', '--s2'),
+        bar('Épargne', 'savings', '--s3'),
       ],
     },
     options: {
       maintainAspectRatio: false, animation: anim,
       interaction: { mode: 'index', intersect: false },
       scales: {
-        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: period > 6, font: { size: 11 } } },
-        y: { beginAtZero: true, ticks: { callback: euroTick, maxTicksLimit: 5, font: { size: 11 } } },
+        x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, font: { size: 13 } } },
+        y: { stacked: true, beginAtZero: true, ticks: { callback: euroTick, maxTicksLimit: 5, font: { size: 13 } } },
       },
-      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, font: { size: 11 } } }, tooltip },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, font: { size: 13 } } }, tooltip },
     },
   });
 
-  const teal = cssVar('--c-evolution');
+  const ink = cssVar('--s1');
   drawChart('line', main.querySelector('#line'), {
     type: 'line',
     data: {
       labels,
       datasets: [{
-        label: 'Reste', data: rows.map((r) => r.remaining), borderColor: teal, borderWidth: 3, tension: 0.35,
-        fill: true, backgroundColor: teal + '22',
-        pointBackgroundColor: rows.map((r) => (r.remaining < 0 ? cssVar('--danger') : teal)), pointRadius: 4,
+        label: 'Reste', data: rows.map((r) => r.remaining), borderColor: ink, borderWidth: 3,
+        pointBackgroundColor: rows.map((r) => (r.remaining < 0 ? cssVar('--danger') : ink)), pointRadius: 4,
       }],
     },
     options: {
       maintainAspectRatio: false, animation: anim,
       scales: {
-        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: period > 6, font: { size: 11 } } },
-        y: { ticks: { callback: euroTick, maxTicksLimit: 4, font: { size: 11 } } },
+        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, font: { size: 13 } } },
+        y: { ticks: { callback: euroTick, maxTicksLimit: 4, font: { size: 13 } } },
       },
       plugins: { legend: { display: false }, tooltip },
     },

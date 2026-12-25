@@ -1,17 +1,19 @@
 // Service worker : met l'app en cache pour qu'elle fonctionne hors ligne.
 // Pensez à changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'mon-budget-v11';
+const VERSION = 'mon-budget-v12';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './css/styles.css',
+  './fonts/schibsted-grotesk.woff2',
   './vendor/chart.umd.min.js',
   './js/app.js',
   './js/utils.js',
   './js/store.js',
   './js/sample.js',
   './js/ui.js',
+  './js/icons.js',
   './js/charts.js',
   './js/cloud.js',
   './js/files.js',

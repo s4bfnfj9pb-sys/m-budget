@@ -1,5 +1,7 @@
 // Composants d'interface réutilisables : feuille modale, choix, toast, sélecteurs.
 import { esc } from './utils.js';
+import { icon } from './icons.js';
+import * as store from './store.js';
 
 const root = () => document.getElementById('sheet-root');
 
@@ -7,15 +9,15 @@ const root = () => document.getElementById('sheet-root');
  * Ouvre une feuille modale qui monte du bas de l'écran.
  * `render(body, close)` remplit le contenu. Renvoie la fonction de fermeture.
  */
-export function openSheet({ title, color = 'var(--accent)', render, onClose }) {
+export function openSheet({ title, render, onClose }) {
   const wrap = document.createElement('div');
   wrap.className = 'sheet-backdrop';
   wrap.innerHTML = `
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}" style="--c:${color}">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
       <div class="sheet-grip"></div>
       <div class="sheet-head">
         <h2>${esc(title)}</h2>
-        <button class="icon-btn" data-close aria-label="Fermer">✕</button>
+        <button class="icon-btn" data-close aria-label="Fermer">${icon('close')}</button>
       </div>
       <div class="sheet-body"></div>
     </div>`;
@@ -47,11 +49,11 @@ export function choose({ title, message = '', options }) {
       onClose: () => resolve(value),
       render(body, close) {
         body.innerHTML = `
-          ${message ? `<p class="muted center">${esc(message)}</p>` : ''}
+          ${message ? `<p class="muted">${esc(message)}</p>` : ''}
           <div class="choice-list">
             ${options.map((o, i) => `
               <button class="btn ${o.kind || 'btn-soft'} btn-block" data-i="${i}">
-                ${o.emoji ? `<span>${o.emoji}</span>` : ''}${esc(o.label)}
+                ${esc(o.label)}
               </button>`).join('')}
           </div>`;
         body.addEventListener('click', (e) => {
@@ -79,8 +81,8 @@ export const askScope = (action) => choose({
   title: action === 'delete' ? 'Supprimer…' : 'Appliquer la modification à…',
   message: 'Cet élément se répète chaque mois.',
   options: [
-    { label: 'Ce mois seulement', value: 'one', emoji: '📅', kind: 'btn-soft' },
-    { label: 'Ce mois et les suivants', value: 'future', emoji: '⏩', kind: action === 'delete' ? 'btn-danger' : 'btn-primary' },
+    { label: 'Ce mois seulement', value: 'one', kind: 'btn-soft' },
+    { label: 'Ce mois et les suivants', value: 'future', kind: action === 'delete' ? 'btn-danger' : 'btn-primary' },
     { label: 'Annuler', value: null, kind: 'btn-ghost' },
   ],
 });
@@ -89,10 +91,44 @@ let toastTimer;
 export function toast(msg, action) {
   const el = document.getElementById('toast');
   el.innerHTML = `<span>${esc(msg)}</span>${action ? `<button>${esc(action.label)}</button>` : ''}`;
+  el.classList.toggle('has-action', !!action);
   el.classList.add('show');
-  if (action) el.querySelector('button').onclick = () => { action.run(); el.classList.remove('show'); };
+  if (action) el.querySelector('button').onclick = () => { el.classList.remove('show'); action.run(); };
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), action ? 5000 : 2200);
+  toastTimer = setTimeout(() => el.classList.remove('show'), action ? UNDO_MS : 2200);
+}
+
+export const UNDO_MS = 8000;
+
+/** Supprime tout de suite, puis laisse le temps d'annuler. `after` rafraîchit une feuille restée ouverte. */
+export function removeWithUndo(msg, remove, after) {
+  const undo = store.undoable(remove);
+  toast(msg, { label: 'Annuler', run: () => { undo(); after?.(); toast('Suppression annulée'); } });
+}
+
+// Annuler remet toutes les données d'avant : dès qu'autre chose change, on retire la proposition.
+store.subscribe(() => {
+  const el = document.getElementById('toast');
+  if (el.classList.contains('has-action')) el.classList.remove('show');
+});
+
+/** Montre le champ à corriger, avec l'explication juste en dessous. */
+export function fieldError(input, msg) {
+  const form = input.form;
+  form.querySelector('.form-error')?.remove();
+  form.querySelector('[aria-invalid]')?.removeAttribute('aria-invalid');
+  const p = document.createElement('p');
+  p.className = 'form-error';
+  p.id = 'form-error';
+  p.setAttribute('role', 'alert');
+  p.innerHTML = `${icon('alert')}<span>${esc(msg)}</span>`;
+  const box = input.closest('.field, .amount-field, .new-goal') || input;
+  box.after(p);
+  if (input.type === 'hidden') { p.scrollIntoView({ block: 'center' }); return; }
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', p.id);
+  input.focus();
+  input.addEventListener('input', () => { p.remove(); input.removeAttribute('aria-invalid'); }, { once: true });
 }
 
 export const EMOJIS = {
@@ -101,6 +137,8 @@ export const EMOJIS = {
   savings: ['🐷', '🏦', '🏖️', '🚗', '🏠', '🎓', '💍', '🛟', '✈️', '🎮', '👶', '💎'],
   category: ['🛒', '🍽️', '🍔', '☕', '🚗', '⛽', '🎉', '🎬', '💊', '👕', '🛋️', '🎁', '📚', '🐶', '💇', '✈️', '🏋️', '🧒', '🍷', '📦'],
 };
+const COLOR_NAMES = ['vert', 'émeraude', 'sarcelle', 'cyan', 'bleu ciel', 'bleu', 'indigo',
+  'violet', 'mauve', 'rose', 'framboise', 'rouge', 'orange', 'ambre', 'jaune', 'gris'];
 export const COLORS = ['#22c55e', '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9', '#3b82f6', '#6366f1',
   '#8b5cf6', '#a855f7', '#ec4899', '#f43f5e', '#ef4444', '#f97316', '#f59e0b', '#eab308', '#64748b'];
 
@@ -115,7 +153,7 @@ export function emojiPicker(name, list, selected) {
       <input type="text" inputmode="text" enterkeyhint="done" autocomplete="off" aria-label="Taper un autre emoji" placeholder="＋">
     </label>
   </div>
-  <p class="emoji-hint">＋ : tape n'importe quel emoji avec le clavier 😀 de ton téléphone</p>`;
+  <p class="emoji-hint">＋ : tapez l'emoji de votre choix au clavier.</p>`;
 }
 
 /** Premier caractère visible (un emoji composé compte pour un seul). */
@@ -132,7 +170,7 @@ export function colorPicker(name, selected) {
   const sel = selected || COLORS[0];
   return `<div class="picker color-picker" data-picker="${name}">
     <input type="hidden" name="${name}" value="${sel}">
-    ${COLORS.map((c) => `<button type="button" class="pick swatch ${c === sel ? 'on' : ''}" data-v="${c}" style="--sw:${c}" aria-label="Couleur ${c}"></button>`).join('')}
+    ${COLORS.map((c, i) => `<button type="button" class="pick swatch ${c === sel ? 'on' : ''}" data-v="${c}" style="--sw:${c}" aria-label="Couleur ${COLOR_NAMES[i]}"></button>`).join('')}
   </div>`;
 }
 
@@ -141,7 +179,7 @@ export function chipPicker(name, items, selected) {
   return `<div class="picker chips" data-picker="${name}">
     <input type="hidden" name="${name}" value="${esc(selected || '')}">
     ${items.map((c) => `<button type="button" class="pick chip ${c.id === selected ? 'on' : ''}" data-v="${esc(c.id)}" style="--cc:${c.color}">
-      <span>${c.emoji}</span>${esc(c.name)}</button>`).join('')}
+      <span>${esc(c.emoji)}</span>${esc(c.name)}</button>`).join('')}
   </div>`;
 }
 
@@ -154,6 +192,7 @@ export function bindPickers(scope, onPick) {
     picker.querySelectorAll('.pick').forEach((x) => x.classList.toggle('on', x === b));
     picker.querySelector('.emoji-custom')?.classList.remove('on');
     picker.querySelector('input[type=hidden]').value = b.dataset.v;
+    if (picker.parentElement.nextElementSibling?.classList.contains('form-error')) picker.parentElement.nextElementSibling.remove();
     onPick?.(picker.dataset.picker, b.dataset.v);
   });
   // Emoji libre : on garde le premier emoji tapé.
