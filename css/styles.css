@@ -22,7 +22,7 @@
   --edge: #7d869c;      /* contour des cases et des champs : 3:1 sur le fond */
   --accent: #c01f56;
   --on-accent: #ffffff;
-  --danger: #9a3412;    /* rouille, toujours avec une icône et un mot */
+  --danger: #b8230b;    /* rouge, toujours avec un signe, une icône ou un mot */
 
   --night: #111628;     /* panneau du reste disponible */
   --on-night: #ffffff;
@@ -30,7 +30,8 @@
   --night-line: #36405f;
   --clasp: #fbbd1d;     /* or du fermoir : le repère « aujourd'hui » */
 
-  --s1: #111628; --s2: #68759a; --s3: #b3bdd6; --mark: #a8680a; /* graphiques */
+  --s1: #111628; --s2: #68759a; --soon: #8a5300;       /* ambre : enveloppe bientôt vide */
+  --s3: #b3bdd6; --mark: #a8680a; /* graphiques */
 
   --dock-h: 144px;
   --safe-t: env(safe-area-inset-top, 0px);
@@ -50,9 +51,9 @@
   --edge: #74809f;
   --accent: #f0709b;
   --on-accent: #1c0610;
-  --danger: #fdab7d;
+  --danger: #ff8f7a;
   --night: #1b2340;
-  --s1: #e4e8f4; --s2: #8d9bc2; --s3: #4e5b83; --mark: #fbbd1d;
+  --s1: #e4e8f4; --s2: #8d9bc2; --s3: #4e5b83; --mark: #fbbd1d; --soon: #fbbd1d;
   color-scheme: dark;
 }
 
@@ -81,6 +82,8 @@ input { font: inherit; color: inherit; }
 .ico { width: 21px; height: 21px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .alert { display: inline-flex; align-items: center; gap: 5px; color: var(--danger); font-weight: 600; }
 .alert .ico { width: 13px; height: 13px; }
+.alert.is-soon { color: var(--soon); }
+.neg { color: var(--danger); }
 
 .app { padding: 0 calc(13px + var(--safe-r)) calc(var(--dock-h) + 34px) calc(13px + var(--safe-l)); }
 
@@ -178,6 +181,8 @@ input { font: inherit; color: inherit; }
 .check span { width: 34px; height: 34px; border-radius: 34px; border: 2px solid var(--edge); display: grid; place-items: center; transition: transform .13s; }
 .check:active span { transform: scale(.85); }
 .check.on span { background: var(--text); border-color: var(--text); color: var(--card); }
+.check.done span { animation: pulse .34s var(--ease); }
+@keyframes pulse { 40% { transform: scale(1.13); } }
 .check + .row-main { padding-left: 3px; }
 .is-paid .row-main { color: var(--muted); }
 .row:has(.clip) .row-main { padding-right: 3px; }
@@ -235,11 +240,17 @@ input { font: inherit; color: inherit; }
   padding: 8px calc(13px + var(--safe-r)) max(5px, var(--safe-b)) calc(13px + var(--safe-l));
   display: flex; flex-direction: column; gap: 5px;
 }
-.tabbar { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0 -8px; }
+.tabbar { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); margin: 0 -8px; }
 .tab { min-width: 0; min-height: 55px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; line-height: 1.1; color: var(--muted); border-radius: 13px; position: relative; }
 .tab:active { background: var(--fill); }
 .tab[aria-current] { color: var(--text); font-weight: 700; }
-.tab[aria-current]::before { content: ""; position: absolute; top: 0; width: 21px; height: 3px; border-radius: 3px; background: var(--text); }
+/* Repère glissant : le bord qui avance part en premier, l'autre rattrape. */
+.tab-mark {
+  position: absolute; top: 0; height: 3px; border-radius: 3px; background: var(--text); pointer-events: none;
+  left: calc(var(--at) * 20% + 10% - 10.5px); right: calc((4 - var(--at)) * 20% + 10% - 10.5px);
+  transition: right .15s var(--ease), left .3s var(--ease);
+}
+.tab-mark.to-left { transition: left .15s var(--ease), right .3s var(--ease); }
 
 /* ---------- Feuilles ---------- */
 .sheet-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: transparent; transition: background .21s; }
@@ -304,9 +315,12 @@ input { font: inherit; color: inherit; }
 .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 13px; min-height: 55px; cursor: pointer; line-height: 1.3; }
 .toggle-row small { display: block; color: var(--muted); margin-top: 3px; }
 .switch { appearance: none; -webkit-appearance: none; flex: none; width: 55px; height: 34px; border-radius: 34px; background: var(--edge); position: relative; cursor: pointer; margin: 0; transition: background .13s; }
-.switch::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 28px; border-radius: 28px; background: #fff; transition: transform .13s; }
+.switch::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 28px; border-radius: 28px; background: #fff; transition: transform .21s var(--ease), width .13s; }
 .switch:checked { background: var(--text); }
 .switch:checked::after { transform: translateX(21px); background: var(--card); }
+/* Interrupteur élastique : le rond s'étire sous le doigt, puis redevient rond. */
+.switch:active::after { width: 34px; }
+.switch:checked:active::after { transform: translateX(15px); }
 
 .env-detail { padding-bottom: 21px; }
 .env-detail strong { display: block; font-size: min(calc(var(--u) * 55), 15vw); letter-spacing: -.03em; margin: 3px 0 13px; }

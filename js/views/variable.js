@@ -16,12 +16,13 @@ const used = (e) => `<span class="bar ${level(e) === 'over' ? 'is-over' : ''}"><
 function envelopeRow(e) {
   const lv = level(e);
   const text = e.budget > 0 ? `${euro(e.spent, true)} sur ${euro(e.budget, true)}` : `${euro(e.spent, true)} sans budget`;
-  const sub = lv === 'over' || lv === 'warn' ? `<span class="alert">${icon('alert')}${text}</span>` : text;
+  // Rouge = dépassée seulement ; ambre = bientôt vide.
+  const sub = lv === 'over' || lv === 'warn' ? `<span class="alert ${lv === 'warn' ? 'is-soon' : ''}">${icon('alert')}${text}</span>` : text;
   return `<li class="row">
     <button class="row-main has-bar" data-env="${esc(e.id)}">
       <span class="tile" style="--cc:${esc(e.color)}">${esc(e.emoji)}</span>
       <span class="row-text"><b>${esc(e.name)}</b><small>${sub}</small></span>
-      <span class="row-amount">${euro(Math.abs(e.left), true)}<small>${lv === 'over' ? 'de trop' : 'restants'}</small></span>
+      <span class="row-amount ${e.left < 0 ? 'neg' : ''}">${signed(e.left, true)}<small>${e.left < 0 ? 'dépassé' : 'restants'}</small></span>
       ${e.budget > 0 ? used(e) : ''}
     </button>
     ${e.orphan ? '<span class="row-gap"></span>' : `<button class="row-add" data-add="${esc(e.id)}" aria-label="Ajouter une dépense dans ${esc(e.name)}">${icon('plus')}</button>`}
@@ -48,7 +49,7 @@ export function renderVariable(main, ctx) {
   main.innerHTML = `
     <header class="view-head">
       <div><h2>Enveloppes</h2><p>${totalBudget ? `${euro(spent, true)} dépensés sur ${euro(totalBudget, true)}` : 'Mettez de l’argent de côté dans une enveloppe'}</p></div>
-      <strong>${euro(Math.abs(totalBudget - spent), true)}<small>${spent > totalBudget ? 'de trop' : 'restants'}</small></strong>
+      <strong class="${spent > totalBudget ? 'neg' : ''}">${signed(totalBudget - spent, true)}<small>${spent > totalBudget ? 'dépassé' : 'restants'}</small></strong>
     </header>
     <ul class="list panel cols">
       ${shown.map(envelopeRow).join('')}
@@ -99,7 +100,7 @@ function openEnvelope(ctx, id) {
       body.innerHTML = `
         <div class="env-detail">
           <span>Il reste</span>
-          <strong>${signed(env.left)}</strong>
+          <strong class="${env.left < 0 ? 'neg' : ''}">${signed(env.left)}</strong>
           ${env.budget > 0 ? used(env) : ''}
           <p>${env.budget > 0 ? `${euro(env.spent)} dépensés sur ${euro(env.budget)} en ${monthLabel(ctx.ym).toLowerCase()}` : 'Touchez « Modifier » pour mettre de l’argent dans cette enveloppe.'}</p>
         </div>

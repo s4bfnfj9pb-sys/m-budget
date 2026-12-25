@@ -153,13 +153,30 @@ function renderHeader() {
 
 let view = {}; // contexte de l'onglet affiché ; `onAdd` est fourni par la vue
 
+// La barre est créée une seule fois : le repère peut ainsi glisser d'une rubrique à l'autre.
 function renderDock() {
-  const add = TABS.find((t) => t.id === ui.tab).add;
-  $('#dock').innerHTML = `
-    ${add ? `<button class="btn btn-primary btn-lg" id="btn-add">${icon('plus')}${add}</button>` : ''}
-    <nav class="tabbar" aria-label="Rubriques">${TABS.map((t) => `
-      <button class="tab" data-tab="${t.id}" ${t.id === ui.tab ? 'aria-current="page"' : ''}>${icon(t.id)}<span>${t.label}</span></button>`).join('')}
-    </nav>`;
+  const dock = $('#dock');
+  if (!dock.firstElementChild) {
+    dock.innerHTML = `
+      <button class="btn btn-primary btn-lg" id="btn-add"></button>
+      <nav class="tabbar" aria-label="Rubriques">${TABS.map((t) => `
+        <button class="tab" data-tab="${t.id}">${icon(t.id)}<span>${t.label}</span></button>`).join('')}
+        <span class="tab-mark" aria-hidden="true"></span>
+      </nav>`;
+  }
+  const at = TABS.findIndex((t) => t.id === ui.tab);
+  const { add } = TABS[at];
+  const btn = $('#btn-add');
+  btn.classList.toggle('hidden', !add);
+  if (add) btn.innerHTML = `${icon('plus')}${add}`;
+  dock.querySelectorAll('.tab').forEach((b, i) => {
+    if (i === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  const mark = dock.querySelector('.tab-mark');
+  const from = Number(mark.dataset.at ?? at);
+  if (from !== at) mark.classList.toggle('to-left', at < from);
+  mark.dataset.at = at;
+  mark.style.setProperty('--at', at);
   document.documentElement.style.setProperty('--dock-h', `${$('#dock').offsetHeight}px`);
 }
 

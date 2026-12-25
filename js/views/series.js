@@ -83,6 +83,7 @@ export function renderSeriesView(kind, main, ctx) {
       // La ligne change de groupe : on garde le focus dessus (clavier, VoiceOver).
       const box = main.querySelector(`[data-paid="${CSS.escape(paid.dataset.paid)}"]`);
       box?.focus({ preventScroll: true });
+      if (box?.classList.contains('on')) box.classList.add('done'); // pulsation de réussite
       slideFrom(box?.closest('.row'), from);
       return;
     }
