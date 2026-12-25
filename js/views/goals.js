@@ -9,15 +9,15 @@ export function openGoalEditor(goal) {
     title: goal ? `Modifier « ${g.name} »` : 'Nouvel objectif',
     render(body, close) {
       body.innerHTML = `
-        <form class="form" novalidate>
-          <label class="field"><span class="label">Nom du compte ou de l'objectif</span>
+        <form class="form" novalidate autocomplete="off">
+          <label class="field"><span class="label">Nom du compte ou de l’objectif</span>
             <input class="input" name="gname" value="${esc(g.name)}" placeholder="Ex. Livret A, Vacances…" maxlength="40"></label>
           <label class="field"><span class="label">Montant visé (facultatif)</span>
             <input class="input" name="target" inputmode="decimal" value="${g.target ? String(g.target).replace('.', ',') : ''}" placeholder="Ex. 1 500"></label>
           <div class="field"><span class="label">Icône</span>${emojiPicker('emoji', EMOJIS.savings, g.emoji)}</div>
           <div class="field"><span class="label">Couleur</span>${colorPicker('color', g.color)}</div>
           <button class="btn btn-primary btn-block btn-lg" type="submit">${goal ? 'Enregistrer' : 'Créer'}</button>
-          ${goal ? '<button class="btn btn-ghost-danger btn-block" type="button" data-del>Supprimer l\'objectif</button>' : ''}
+          ${goal ? '<button class="btn btn-ghost-danger btn-block" type="button" data-del>Supprimer l’objectif</button>' : ''}
         </form>`;
       const form = body.querySelector('form');
       bindPickers(form);

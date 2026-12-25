@@ -35,7 +35,7 @@ export function openInvoices(item, ctx) {
             ${icon('plus')}Ajouter une facture
             <input type="file" accept="image/*,application/pdf,.pdf" multiple hidden>
           </label>
-          <p class="muted small">Les factures restent sur cet appareil et sont incluses dans l'export.</p>`;
+          <p class="muted small">Les factures restent sur cet appareil et sont incluses dans l’export.</p>`;
 
         // Miniatures des images.
         for (const f of list.filter(isImage)) {
@@ -69,7 +69,7 @@ export function openInvoices(item, ctx) {
             added++;
           } catch (err) {
             console.warn('Facture', err);
-            toast('Impossible d\'enregistrer ce fichier');
+            toast('Impossible d’enregistrer ce fichier');
           } finally {
             files.inProgress.delete(id);
           }
@@ -116,9 +116,9 @@ async function viewInvoice(f, ctx) {
         <div class="inv-view">
           ${isImage(f) ? `<img src="${url}" alt="${esc(f.name)}">`
             : isPdf(f) ? `<iframe src="${url}" title="${esc(f.name)}"></iframe>`
-            : '<div class="empty"><b>Pas d\'aperçu</b><p>Aperçu indisponible pour ce type de fichier.</p></div>'}
+            : '<div class="empty"><b>Pas d’aperçu</b><p>Aperçu indisponible pour ce type de fichier.</p></div>'}
         </div>
-        ${isImage(f) ? '<p class="muted small">Touchez la photo pour l\'agrandir, puis faites-la glisser.</p>' : ''}
+        ${isImage(f) ? '<p class="muted small">Touchez la photo pour l’agrandir, puis faites-la glisser.</p>' : ''}
         ${canShare ? `<button class="btn btn-primary btn-block" data-share>${icon('share')}Partager ou enregistrer</button>` : ''}
         <a class="btn btn-soft btn-block" href="${url}" download="${esc(f.name)}" target="_blank" rel="noopener">${icon('download')}Ouvrir ou télécharger</a>`;
       // Le zoom au pincement est désactivé dans l'app : on touche la photo pour l'agrandir.

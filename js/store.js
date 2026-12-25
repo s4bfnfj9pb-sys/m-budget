@@ -447,9 +447,9 @@ export function exportData(files) {
 /** Lit un fichier de sauvegarde (texte JSON) et vérifie qu'il vient bien de l'app. */
 export function parseBackup(json) {
   let data;
-  try { data = JSON.parse(json); } catch (e) { throw new Error("Ce fichier n'est pas une sauvegarde de l'app."); }
+  try { data = JSON.parse(json); } catch (e) { throw new Error("Ce fichier n’est pas une sauvegarde de l’app."); }
   if (!data || !Array.isArray(data.series) || !Array.isArray(data.expenses)) {
-    throw new Error("Ce fichier ne ressemble pas à une sauvegarde de l'app.");
+    throw new Error("Ce fichier ne ressemble pas à une sauvegarde de l’app.");
   }
   return data;
 }

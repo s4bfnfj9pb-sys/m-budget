@@ -63,9 +63,9 @@ async function guard() {
 const SYNC = {
   ok: ['cloud', 'Enregistré dans votre compte Claude'],
   saving: ['saving', 'Enregistrement…'],
-  error: ['alert', 'Échec de l\'enregistrement en ligne : réessayez plus tard'],
+  error: ['alert', 'Échec de l’enregistrement en ligne : réessayez plus tard'],
   offline: ['offline', 'Hors connexion : les modifications ne sont pas enregistrées en ligne'],
-  full: ['alert', 'Espace de stockage plein : exportez puis supprimez d\'anciennes données'],
+  full: ['alert', 'Espace de stockage plein : exportez puis supprimez d’anciennes données'],
 };
 function syncBadge() {
   const s = SYNC[ui.sync];
@@ -76,16 +76,38 @@ function syncBadge() {
 function remainingHint(t, daysLeft) {
   if (t.remaining < 0) return `Il manque ${euro(-t.remaining, true)} pour équilibrer le mois`;
   if (!daysLeft || t.remaining < daysLeft) return isPast() ? 'Mois terminé' : '';
-  return `Soit ${euro(Math.floor(t.remaining / daysLeft), true)} par jour jusqu'au ${daysInMonth(ui.ym)}`;
+  return `Soit ${euro(Math.floor(t.remaining / daysLeft), true)} par jour jusqu’au ${daysInMonth(ui.ym)}`;
 }
 
 /** Réglette du mois : un trait par jour. Traits pleins = part des revenus déjà utilisée, repère = aujourd'hui. */
-function monthRuler(share, today) {
+function monthRuler(share, today, old = share) {
   const n = daysInMonth(ui.ym);
   const full = Math.min(n, Math.round(share * n));
+  const was = Math.min(n, Math.round(old * n));
   return `<div class="ruler" aria-hidden="true">${Array.from({ length: n }, (_, i) =>
-    `<i class="${i < full ? 'on' : ''}${i + 1 === today ? ' today' : ''}"></i>`).join('')}</div>`;
+    `<i class="${i < full ? 'on' : ''}${i + 1 === today ? ' today' : ''}${i >= Math.min(full, was) && i < Math.max(full, was) ? ' fresh' : ''}"></i>`).join('')}</div>`;
 }
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let shown = {}; // dernier résumé affiché : sert à montrer ce qui vient de changer
+
+/** Fait défiler le montant de l'ancien au nouveau, une fois la feuille refermée. */
+function countTo(el, from, to) {
+  const t0 = performance.now() + 180;
+  const step = (now) => {
+    if (!el.isConnected) return;
+    const k = Math.min(1, Math.max(0, (now - t0) / 340));
+    el.textContent = money(k === 1 ? to : from + (to - from) * (1 - (1 - k) ** 3));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+const money = (v) => euro(v).replace('-', '−');
+
+// Une fois le résumé hors de l'écran, la barre du mois garde le reste disponible sous les yeux.
+const summarySeen = new IntersectionObserver(([e]) => {
+  document.querySelector('.month-nav')?.classList.toggle('stuck', !e.isIntersecting);
+}, { rootMargin: '-89px 0px 0px' });
 
 function renderHeader() {
   const t = store.monthTotals(ui.ym);
@@ -96,14 +118,16 @@ function renderHeader() {
   const out = t.expenses + t.savings;
   const share = t.income > 0 ? out / t.income : out > 0 ? 1 : 0;
   const hint = remainingHint(t, isNow ? days - today + 1 : 0);
-  const value = euro(t.remaining).replace('-', '−');
+  const value = money(t.remaining);
+  const before = shown.ym === ui.ym && shown.remaining !== t.remaining && !calm.matches ? shown : null;
+  shown = { ym: ui.ym, remaining: t.remaining, share };
   const status = isNow ? 'Ce mois-ci'
     : `${isPast() ? `${icon(ui.unlocked.has(ui.ym) ? 'unlock' : 'lock')}Mois passé` : 'À venir'}, <u>revenir</u>`;
 
   $('#header').innerHTML = `
     <div class="month-nav">
       <button class="month-label" id="month-label" ${isNow ? 'disabled' : `aria-label="${monthLabel(ui.ym)}, revenir au mois actuel"`}>
-        <strong>${monthLabel(ui.ym)}</strong><small>${status}</small>
+        <strong>${monthLabel(ui.ym)}</strong><small class="when">${status}</small><small class="left">Reste ${value}${isNow ? '' : ', <u>revenir</u>'}</small>
       </button>
       ${syncBadge()}
       <button class="icon-btn" data-month="-1" aria-label="Mois précédent">${icon('left')}</button>
@@ -112,9 +136,9 @@ function renderHeader() {
     </div>
     <section class="summary" aria-label="Résumé du mois">
       <p class="summary-caption">Reste disponible</p>
-      <p class="summary-value ${value.length > 10 ? 'long' : ''}">${t.remaining < 0 ? icon('alert') : ''}${value}</p>
+      <p class="summary-value ${value.length > 10 ? 'long' : ''}">${t.remaining < 0 ? icon('alert') : ''}<span>${value}</span></p>
       ${hint ? `<p class="summary-hint">${hint}</p>` : ''}
-      ${monthRuler(share, today)}
+      ${monthRuler(share, today, before?.share)}
       <p class="ruler-key"><span>${t.income > 0 ? `${Math.round(share * 100)} % des revenus utilisés` : 'Aucun revenu noté'}</span>${today ? `<span class="is-today">Jour ${today} sur ${days}</span>` : ''}</p>
       <dl class="summary-grid">
         <div><dt>Revenus</dt><dd>${euro(t.income, true)}</dd></div>
@@ -122,6 +146,9 @@ function renderHeader() {
         <div><dt>Épargne</dt><dd>${euro(t.savings, true)}</dd></div>
       </dl>
     </section>`;
+  if (before) countTo($('.summary-value span'), before.remaining, t.remaining);
+  summarySeen.disconnect();
+  summarySeen.observe($('.summary'));
 }
 
 let view = {}; // contexte de l'onglet affiché ; `onAdd` est fourni par la vue
@@ -138,6 +165,7 @@ function renderDock() {
 
 function renderView() {
   const main = $('#view');
+  document.body.dataset.view = ui.tab;
   main.className = `view ${ui.animate ? 'animate' : ''}`;
   view = {
     ym: ui.ym, guard,
@@ -148,6 +176,9 @@ function renderView() {
   if (ui.tab === 'variable') renderVariable(main, view);
   else if (ui.tab === 'evolution') renderEvolution(main, view);
   else renderSeriesView(ui.tab, main, view);
+  if (store.getState().settings.sampleData) {
+    main.insertAdjacentHTML('afterbegin', `<div class="notice"><p><b>Ces chiffres sont des exemples.</b> Explorez, puis mettez les vôtres.</p><button class="btn btn-soft" id="btn-mine">Commencer avec mes chiffres</button></div>`);
+  }
   ui.animate = false;
 }
 
@@ -174,6 +205,10 @@ document.addEventListener('click', (e) => {
   if (m) return go({ ym: addMonths(ui.ym, Number(m.dataset.month)) });
   if (e.target.closest('#month-label')) return go({ ym: currentYM() });
   if (e.target.closest('#btn-add')) return view.onAdd();
+  if (e.target.closest('#btn-mine')) {
+    go({ tab: 'income', ym: currentYM() });
+    return removeWithUndo('Exemples retirés', store.removeSample);
+  }
   if (e.target.closest('#btn-settings')) return openSettings();
   const sb = e.target.closest('#sync-badge');
   if (sb) return toast(sb.title);
@@ -207,9 +242,9 @@ function openSettings() {
             `<button data-theme-v="${v}" class="${s.theme === v ? 'on' : ''}" role="radio" aria-checked="${s.theme === v}">${l}</button>`).join('')}
         </div>
 
-        <h3 class="group-title">Données d'exemple</h3>
+        <h3 class="group-title">Données d’exemple</h3>
         <label class="toggle-row">
-          <span>Afficher des données d'exemple<small>Pour découvrir l'app. À désactiver avant de saisir vos vraies données.</small></span>
+          <span>Afficher des données d’exemple<small>Pour découvrir l’app. À désactiver avant de saisir vos vraies données.</small></span>
           <input type="checkbox" class="switch" id="sample-toggle" ${s.sampleData ? 'checked' : ''}>
         </label>
 
@@ -251,7 +286,7 @@ function openSettings() {
         }
       });
       body.querySelector('#sample-toggle').addEventListener('change', (e) => {
-        if (e.target.checked) { loadSample(); toast('Données d\'exemple ajoutées'); } else { store.removeSample(); toast('Données d\'exemple retirées'); }
+        if (e.target.checked) { loadSample(); toast('Données d’exemple ajoutées'); } else { store.removeSample(); toast('Données d’exemple retirées'); }
       });
       body.querySelector('#file-import').addEventListener('change', async (e) => {
         const file = e.target.files[0];
@@ -294,11 +329,11 @@ function openPurge() {
           </div>
           <ul class="purge-list">
             <li>${n.expenses} dépense${n.expenses > 1 ? 's' : ''} variable${n.expenses > 1 ? 's' : ''} effacée${n.expenses > 1 ? 's' : ''}</li>
-            <li>Revenus, dépenses fixes et épargne des mois d'avant effacés (${n.series} élément${n.series > 1 ? 's' : ''} concerné${n.series > 1 ? 's' : ''}). Ceux qui se répètent continuent à partir de ${monthLabel(ym).split(' ')[0].toLowerCase()}.</li>
+            <li>Revenus, dépenses fixes et épargne des mois d’avant effacés (${n.series} élément${n.series > 1 ? 's' : ''} concerné${n.series > 1 ? 's' : ''}). Ceux qui se répètent continuent à partir de ${monthLabel(ym).split(' ')[0].toLowerCase()}.</li>
             ${n.invoices ? `<li>${n.invoices} facture${n.invoices > 1 ? 's' : ''} effacée${n.invoices > 1 ? 's' : ''}</li>` : ''}
-            <li>Le cumul de l'épargne ne comptera plus que les versements à partir de ${monthLabel(ym).split(' ')[0].toLowerCase()}.</li>
+            <li>Le cumul de l’épargne ne comptera plus que les versements à partir de ${monthLabel(ym).split(' ')[0].toLowerCase()}.</li>
           </ul>
-          <p class="muted small">Exportez d'abord vos données (Réglages, Sauvegarde) : vous pourrez tout récupérer.</p>
+          <p class="muted small">Exportez d’abord vos données (Réglages, Sauvegarde) : vous pourrez tout récupérer.</p>
           <button class="btn btn-danger btn-block btn-lg" data-go ${nothing ? 'disabled' : ''}>${nothing ? 'Rien à effacer avant ce mois' : `Effacer avant ${monthLabel(ym).toLowerCase()}`}</button>`;
       };
       body.addEventListener('click', async (e) => {
@@ -326,7 +361,7 @@ async function exportFile() {
     }
   } catch (e) {
     console.warn('Factures non exportées', e);
-    toast('Les factures n\'ont pas pu être ajoutées à la sauvegarde');
+    toast('Les factures n’ont pas pu être ajoutées à la sauvegarde');
   }
   try {
     await cloud.saveFile(`mon-budget-${todayISO()}.json`, store.exportData(content));
@@ -339,13 +374,13 @@ async function exportFile() {
 // ---------- Démarrage ----------
 cloud.onStatus((s) => { ui.sync = s; if (document.querySelector('.summary')) renderHeader(); });
 
-// Écran de démarrage : affiché au moins 1,2 s à l'ouverture, puis fondu.
+// Écran de démarrage : affiché le temps du chargement, sans faire attendre, puis fondu.
 const splashStart = performance.now();
 function hideSplash() {
   const el = document.getElementById('splash');
   if (!el) return;
   setTimeout(() => { el.classList.add('hide'); setTimeout(() => { el.remove(); setBarColor(); }, 450); },
-    Math.max(0, 1200 - (performance.now() - splashStart)));
+    Math.max(0, 340 - (performance.now() - splashStart)));
 }
 
 // Ménage : supprime les fichiers de factures qui ne sont plus utilisés (après une suppression, un import…).

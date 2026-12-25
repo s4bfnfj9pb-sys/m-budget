@@ -44,7 +44,7 @@ export function renderSeriesView(kind, main, ctx) {
     const due = items.filter((i) => !i.paid);
     const paid = items.filter((i) => i.paid);
     if (items.length) {
-      note = !paid.length ? 'Rien de payé pour l\'instant' : due.length ? `${paid.length} sur ${items.length} payées, reste ${euro(sum(due), true)}` : 'Tout est payé';
+      note = !paid.length ? 'Rien de payé pour l’instant' : due.length ? `${paid.length} sur ${items.length} payées, reste ${euro(sum(due), true)}` : 'Tout est payé';
       if (due.length) html += `<h3 class="group-title">À payer</h3>${listOf(kind, due)}`;
       if (paid.length) html += `<h3 class="group-title">Payées</h3>${listOf(kind, paid)}`;
     }
@@ -78,9 +78,12 @@ export function renderSeriesView(kind, main, ctx) {
     if (inv) return openInvoices(items.find((x) => x.seriesId === inv.dataset.inv), ctx);
     const paid = t.closest('[data-paid]');
     if (paid) {
+      const from = paid.closest('.row').getBoundingClientRect().top;
       store.togglePaid(paid.dataset.paid, ctx.ym);
       // La ligne change de groupe : on garde le focus dessus (clavier, VoiceOver).
-      main.querySelector(`[data-paid="${CSS.escape(paid.dataset.paid)}"]`)?.focus({ preventScroll: true });
+      const box = main.querySelector(`[data-paid="${CSS.escape(paid.dataset.paid)}"]`);
+      box?.focus({ preventScroll: true });
+      slideFrom(box?.closest('.row'), from);
       return;
     }
     const li = t.closest('[data-id]');
@@ -89,6 +92,14 @@ export function renderSeriesView(kind, main, ctx) {
       openForm(kind, ctx, items.find((x) => x.seriesId === li.dataset.id));
     }
   };
+}
+
+/** La ligne glisse de son ancienne place à la nouvelle : on voit où elle est partie. */
+function slideFrom(li, from) {
+  if (!li || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  li.classList.add('moving');
+  li.animate([{ transform: `translateY(${from - li.getBoundingClientRect().top}px)` }, { transform: 'none' }],
+    { duration: 340, easing: 'cubic-bezier(.2, .8, .2, 1)' }).onfinish = () => li.classList.remove('moving');
 }
 
 function goalsBlock(cumul) {
@@ -161,7 +172,7 @@ function openForm(kind, ctx, item) {
     title: editing ? `Modifier « ${isSav ? store.getGoal(item.goalId).name : item.name} »` : cfg.addLabel,
     render(body, close) {
       body.innerHTML = `
-        <form class="form" novalidate>
+        <form class="form" novalidate autocomplete="off">
           ${amountField(v.amount)}
           ${!editing && cfg.presets ? `<div class="presets">${cfg.presets.map(([n, e, c]) =>
             `<button type="button" class="preset" data-preset="${esc(n)}" data-emoji="${e}" data-cat="${c || ''}">${e} ${esc(n)}</button>`).join('')}</div>` : ''}
@@ -186,7 +197,7 @@ function openForm(kind, ctx, item) {
             </label>
           </div>
           ${kind === 'fixed' ? `<div class="field"><span class="label">Catégorie</span>${chipPicker('categoryId', cats, v.categoryId)}</div>` : ''}
-          ${!isSav ? `<div class="field"><span class="label">Icône</span>${emojiPicker('emoji', EMOJIS[kind], v.emoji)}</div>` : ''}
+          ${kind === 'income' ? `<div class="field"><span class="label">Icône</span>${emojiPicker('emoji', EMOJIS[kind], v.emoji)}</div>` : ''}
           <button class="btn btn-primary btn-block btn-lg" type="submit">${editing ? 'Enregistrer' : 'Ajouter'}</button>
           ${editing ? '<button class="btn btn-ghost-danger btn-block" type="button" data-del>Supprimer</button>' : ''}
         </form>`;
@@ -208,7 +219,8 @@ function openForm(kind, ctx, item) {
         e.preventDefault();
         const amount = parseAmount(form.amount.value);
         if (!(amount > 0)) return fieldError(form.amount, 'Écrivez un montant plus grand que 0, par exemple 12,50.');
-        const day = Math.min(31, Math.max(1, parseInt(form.day.value, 10) || 1));
+        const day = Number(form.day.value);
+        if (!Number.isInteger(day) || day < 1 || day > 31) return fieldError(form.day, 'Écrivez un jour entre 1 et 31.');
         const data = { amount, day };
         if (isSav) {
           let goalId = form.goalId.value;
@@ -222,8 +234,8 @@ function openForm(kind, ctx, item) {
         } else {
           data.name = form.elements.name.value.trim();
           if (!data.name) return fieldError(form.elements.name, `Donnez un nom, par exemple ${kind === 'income' ? 'Salaire' : 'Loyer'}.`);
-          data.emoji = form.emoji.value;
-          if (kind === 'fixed') data.categoryId = form.categoryId.value;
+          if (kind === 'income') data.emoji = form.emoji.value;
+          else data.categoryId = form.categoryId.value;
         }
         const recurring = form.recurring.checked;
 
@@ -236,21 +248,21 @@ function openForm(kind, ctx, item) {
         let scope = 'future';
         const recurringChanged = recurring !== item.recurring;
         if (item.recurring && !recurringChanged) {
-          close();
           scope = await askScope('edit');
-          if (!scope) return;
-        } else close();
+          if (!scope) return; // le formulaire est resté ouvert, rien n'est perdu
+        }
+        close();
         store.editSeries(item.seriesId, ctx.ym, data, scope, recurringChanged ? recurring : undefined);
         toast('Modifié');
       });
 
       form.querySelector('[data-del]')?.addEventListener('click', async () => {
-        close();
         let scope = 'future';
         if (item.recurring) {
           scope = await askScope('delete');
           if (!scope) return;
         }
+        close();
         removeWithUndo(`${item.name} : supprimé`, () => store.deleteSeries(item.seriesId, ctx.ym, scope));
       });
     },

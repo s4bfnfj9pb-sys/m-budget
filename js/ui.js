@@ -13,8 +13,7 @@ export function openSheet({ title, render, onClose }) {
   const wrap = document.createElement('div');
   wrap.className = 'sheet-backdrop';
   wrap.innerHTML = `
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-      <div class="sheet-grip"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}" tabindex="-1">
       <div class="sheet-head">
         <h2>${esc(title)}</h2>
         <button class="icon-btn" data-close aria-label="Fermer">${icon('close')}</button>
@@ -24,20 +23,34 @@ export function openSheet({ title, render, onClose }) {
   root().appendChild(wrap);
   const prevFocus = document.activeElement;
   let closed = false;
+  let dirty = false; // saisie en cours : toucher à côté ne doit pas la perdre
   const close = () => {
     if (closed) return;
     closed = true;
     wrap.classList.add('closing');
-    setTimeout(() => { wrap.remove(); prevFocus?.focus?.(); }, 200);
+    lockBehind();
+    // L'écran a pu être redessiné entre-temps : on retrouve alors le bouton par son id.
+    (prevFocus?.isConnected ? prevFocus : document.getElementById(prevFocus?.id))?.focus({ preventScroll: true });
+    setTimeout(() => wrap.remove(), 200);
     onClose?.();
   };
   wrap.addEventListener('click', (e) => {
-    if (e.target === wrap || e.target.closest('[data-close]')) close();
+    if ((e.target === wrap && !dirty) || e.target.closest('[data-close]')) close();
   });
   wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  wrap.addEventListener('input', () => { dirty = true; });
+  lockBehind();
+  wrap.querySelector('.sheet').focus({ preventScroll: true });
   render(wrap.querySelector('.sheet-body'), close);
   requestAnimationFrame(() => wrap.classList.add('open'));
   return close;
+}
+
+/** Seule la feuille du dessus répond au clavier et à VoiceOver. */
+function lockBehind() {
+  const sheets = [...root().querySelectorAll('.sheet-backdrop:not(.closing)')];
+  sheets.forEach((s, i) => { s.inert = i < sheets.length - 1; });
+  document.querySelector('.app').inert = document.getElementById('dock').inert = sheets.length > 0;
 }
 
 /** Petite boîte de choix. Renvoie une promesse résolue avec la valeur choisie (ou null). */
@@ -149,11 +162,11 @@ export function emojiPicker(name, list, selected) {
   return `<div class="picker emoji-picker" data-picker="${name}">
     <input type="hidden" name="${name}" value="${esc(sel)}">
     ${all.map((e) => `<button type="button" class="pick ${e === sel ? 'on' : ''}" data-v="${esc(e)}">${esc(e)}</button>`).join('')}
-    <label class="emoji-custom" title="N'importe quel emoji">
+    <label class="emoji-custom" title="N’importe quel emoji">
       <input type="text" inputmode="text" enterkeyhint="done" autocomplete="off" aria-label="Taper un autre emoji" placeholder="＋">
     </label>
   </div>
-  <p class="emoji-hint">＋ : tapez l'emoji de votre choix au clavier.</p>`;
+  <p class="emoji-hint">＋ : tapez l’emoji de votre choix au clavier.</p>`;
 }
 
 /** Premier caractère visible (un emoji composé compte pour un seul). */

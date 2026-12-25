@@ -42,10 +42,10 @@ export function openCategoryEditor(group, cat, opts = {}) {
   const c = cat || { name: '', emoji: EMOJIS.category[0], color: '#22c55e' };
   const oldBudget = cat && isEnv ? store.envelopeBudget(cat, ym) : 0;
   openSheet({
-    title: cat ? (isEnv ? 'Modifier l\'enveloppe' : 'Modifier la catégorie') : (isEnv ? 'Nouvelle enveloppe' : 'Nouvelle catégorie'),
+    title: cat ? (isEnv ? 'Modifier l’enveloppe' : 'Modifier la catégorie') : (isEnv ? 'Nouvelle enveloppe' : 'Nouvelle catégorie'),
     render(body, close) {
       body.innerHTML = `
-        <form class="form" novalidate>
+        <form class="form" novalidate autocomplete="off">
           <div class="cat-preview" style="--cc:${esc(c.color)}"><span class="tile">${esc(c.emoji)}</span><b>${esc(c.name) || 'Aperçu'}</b></div>
           <label class="field"><span class="label">Nom</span>
             <input class="input" name="cname" value="${esc(c.name)}" maxlength="24" placeholder="${isEnv ? 'Ex. Essence' : 'Ex. Animaux'}"></label>

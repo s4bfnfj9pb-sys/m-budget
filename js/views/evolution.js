@@ -13,7 +13,7 @@ export function renderEvolution(main, ctx) {
   const best = rows.reduce((a, b) => (b.remaining > a.remaining ? b : a), rows[0]);
 
   main.innerHTML = `
-    <header class="view-head"><div><h2>Évolution</h2><p>Jusqu'à ${monthLabel(ctx.ym).toLowerCase()}</p></div></header>
+    <header class="view-head"><div><h2>Évolution</h2><p>Jusqu’à ${monthLabel(ctx.ym).toLowerCase()}</p></div></header>
     <div class="segmented" role="radiogroup" aria-label="Période">
       ${[6, 12].map((p) => `<button data-period="${p}" class="${p === period ? 'on' : ''}" role="radio" aria-checked="${p === period}">${p} mois</button>`).join('')}
     </div>
@@ -23,7 +23,7 @@ export function renderEvolution(main, ctx) {
       <div><dt>Meilleur mois</dt><dd>${monthShort(best.ym)}</dd></div>
     </dl>
     <section class="panel chart-card">
-      <h3>Où va l'argent</h3>
+      <h3>Où va l’argent</h3>
       <div class="chart-box"><canvas id="bars" role="img" aria-label="Dépenses fixes, dépenses variables et épargne par mois, comparées aux revenus. Les montants sont dans le tableau plus bas."></canvas></div>
     </section>
     <section class="panel chart-card">

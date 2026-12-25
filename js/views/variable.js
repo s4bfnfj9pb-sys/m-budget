@@ -15,15 +15,13 @@ const used = (e) => `<span class="bar ${level(e) === 'over' ? 'is-over' : ''}"><
 
 function envelopeRow(e) {
   const lv = level(e);
-  const sub = lv === 'over' ? `<span class="alert">${icon('alert')}Dépassé sur ${euro(e.budget, true)}</span>`
-    : e.budget <= 0 ? 'Rien de mis de côté'
-    : lv === 'warn' ? `<span class="alert">${icon('alert')}Presque vide</span>`
-    : `restent sur ${euro(e.budget, true)}`;
+  const text = e.budget > 0 ? `${euro(e.spent, true)} sur ${euro(e.budget, true)}` : `${euro(e.spent, true)} sans budget`;
+  const sub = lv === 'over' || lv === 'warn' ? `<span class="alert">${icon('alert')}${text}</span>` : text;
   return `<li class="row">
     <button class="row-main has-bar" data-env="${esc(e.id)}">
       <span class="tile" style="--cc:${esc(e.color)}">${esc(e.emoji)}</span>
       <span class="row-text"><b>${esc(e.name)}</b><small>${sub}</small></span>
-      <span class="row-amount">${signed(e.left, true)}</span>
+      <span class="row-amount">${euro(Math.abs(e.left), true)}<small>${lv === 'over' ? 'de trop' : 'restants'}</small></span>
       ${e.budget > 0 ? used(e) : ''}
     </button>
     ${e.orphan ? '<span class="row-gap"></span>' : `<button class="row-add" data-add="${esc(e.id)}" aria-label="Ajouter une dépense dans ${esc(e.name)}">${icon('plus')}</button>`}
@@ -49,8 +47,8 @@ export function renderVariable(main, ctx) {
 
   main.innerHTML = `
     <header class="view-head">
-      <div><h2>Enveloppes</h2><p>${totalBudget ? `${euro(spent, true)} dépensés sur ${euro(totalBudget, true)}` : 'Mettez de l\'argent de côté dans une enveloppe'}</p></div>
-      <strong>${signed(totalBudget - spent, true)}</strong>
+      <div><h2>Enveloppes</h2><p>${totalBudget ? `${euro(spent, true)} dépensés sur ${euro(totalBudget, true)}` : 'Mettez de l’argent de côté dans une enveloppe'}</p></div>
+      <strong>${euro(Math.abs(totalBudget - spent), true)}<small>${spent > totalBudget ? 'de trop' : 'restants'}</small></strong>
     </header>
     <ul class="list panel cols">
       ${shown.map(envelopeRow).join('')}
@@ -103,7 +101,7 @@ function openEnvelope(ctx, id) {
           <span>Il reste</span>
           <strong>${signed(env.left)}</strong>
           ${env.budget > 0 ? used(env) : ''}
-          <p>${env.budget > 0 ? `${euro(env.spent)} dépensés sur ${euro(env.budget)} en ${monthLabel(ctx.ym).toLowerCase()}` : 'Touchez « Modifier » pour mettre de l\'argent dans cette enveloppe.'}</p>
+          <p>${env.budget > 0 ? `${euro(env.spent)} dépensés sur ${euro(env.budget)} en ${monthLabel(ctx.ym).toLowerCase()}` : 'Touchez « Modifier » pour mettre de l’argent dans cette enveloppe.'}</p>
         </div>
         ${env.orphan ? '' : `<div class="btn-row">
           <button class="btn btn-soft" data-act="edit">Modifier</button>
@@ -139,7 +137,7 @@ export function openExpenseForm(ctx, exp, envelopeId) {
     title: exp ? 'Modifier la dépense' : fixedEnv ? `Dépense, ${fixedEnv.name}` : 'Nouvelle dépense',
     render(body, close) {
       body.innerHTML = `
-        <form class="form" novalidate>
+        <form class="form" novalidate autocomplete="off">
           ${amountField(v.amount)}
           ${fixedEnv ? `<input type="hidden" name="categoryId" value="${esc(fixedEnv.id)}">${leftHint(ctx.ym, fixedEnv.id)}`
             : `<div class="field"><span class="label">Dans quelle enveloppe ?</span>${chipPicker('categoryId', chips, v.categoryId)}</div>`}
@@ -162,7 +160,7 @@ export function openExpenseForm(ctx, exp, envelopeId) {
         if (!(amount > 0)) return fieldError(form.amount, 'Écrivez un montant plus grand que 0, par exemple 12,50.');
         if (!form.date.value) return fieldError(form.date, 'Choisissez la date de la dépense.');
         const categoryId = form.categoryId.value;
-        if (!categoryId) return fieldError(form.categoryId, 'Touchez l\'enveloppe à utiliser.');
+        if (!categoryId) return fieldError(form.categoryId, 'Touchez l’enveloppe à utiliser.');
         store.saveExpense({ ...v, amount, date: form.date.value, categoryId, note: form.note.value.trim() });
         close();
         if (exp) return toast('Modifié');
