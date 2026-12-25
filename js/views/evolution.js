@@ -46,7 +46,7 @@ export function renderEvolution(main, ctx) {
   const anim = ctx.animateCharts === false ? false : { duration: 340 };
   const tooltip = { callbacks: { label: (t) => ` ${t.dataset.label} : ${euro(t.raw)}` } };
 
-  const bar = (label, key, color) => ({
+  const bar = (label, key, color) => ({ pointStyle: 'rect',
     label, data: rows.map((r) => r[key]), backgroundColor: cssVar(color), stack: 'sorties', order: 1, maxBarThickness: 34,
     borderColor: cssVar('--card'), borderWidth: { top: 1 }, // fin liseré entre les parts
   });
@@ -81,7 +81,7 @@ export function renderEvolution(main, ctx) {
       labels,
       datasets: [{
         label: 'Reste', data: rows.map((r) => r.remaining), borderColor: ink, borderWidth: 3,
-        pointBackgroundColor: rows.map((r) => (r.remaining < 0 ? cssVar('--danger') : ink)), pointRadius: 4,
+        pointBackgroundColor: rows.map((r) => (r.remaining < 0 ? cssVar('--danger') : ink)), pointRadius: 4, pointStyle: 'rect',
       }],
     },
     options: {
