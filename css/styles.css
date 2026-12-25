@@ -487,3 +487,11 @@ strong.neg { color: var(--danger) !important; }
 .fixed-stats small { white-space: nowrap; }
 .row:has(.check) .row-icon { width: 36px; height: 36px; font-size: 18px; }
 .row:has(.check) .row-main { gap: 10px; }
+
+/* Dépenses fixes : fond vert quand c'est payé, rouge quand c'est en retard. */
+.row.is-paid { background: color-mix(in srgb, var(--ok) 11%, var(--card)); }
+.row.is-late { background: color-mix(in srgb, var(--danger) 10%, var(--card)); }
+.row.is-paid::before, .row.is-late::before, .row.is-paid + .row::before, .row.is-late + .row::before { left: 0; right: 0; background: var(--card); height: 2px; }
+.row.is-paid .cat-tag, .row.is-paid small { color: color-mix(in srgb, var(--ok) 55%, var(--text)); }
+.row.is-paid .row-icon { background: color-mix(in srgb, var(--ok) 18%, transparent); }
+.row.is-late .row-icon { background: color-mix(in srgb, var(--danger) 16%, transparent); }
